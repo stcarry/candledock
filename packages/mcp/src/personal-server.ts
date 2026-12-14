@@ -26,7 +26,9 @@ const binance=new CryptoDatafeed({venue:'binance'},transport);
 const hyperliquid=new CryptoDatafeed({venue:'hyperliquid'},transport);
 const server=new McpServer({name:'candledock-local',version:'1.0.0'});
 const reply=(result:unknown)=>({content:[{type:'text' as const,text:JSON.stringify(result)}]});
-const inbox=join(homedir(),'Library','Application Support','CandleDock','MCP Alerts');
+// The desktop apps read this folder: ~/Library/Application Support (macOS), %APPDATA% (Windows), ~/.local/share (other).
+const appData=process.platform==='win32'?(process.env.APPDATA??join(homedir(),'AppData','Roaming')):process.platform==='darwin'?join(homedir(),'Library','Application Support'):(process.env.XDG_DATA_HOME??join(homedir(),'.local','share'));
+const inbox=join(appData,'CandleDock','MCP Alerts');
 
 async function market(input:z.output<z.ZodObject<typeof queryShape>>) {
   const feed=input.symbol.startsWith('BINANCE:')?binance:input.symbol.startsWith('HYPERLIQUID:')?hyperliquid:stock;

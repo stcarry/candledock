@@ -1,0 +1,44 @@
+{
+  "name": "candledock-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CandleDock desktop shell for Windows (Electron)",
+  "license": "Apache-2.0",
+  "author": "CandleDock contributors",
+  "homepage": "https://github.com/stcarry/candledock",
+  "main": "main.js",
+  "x-modified": "Modified by CandleDock contributors from upstream Funnest Charts.",
+  "scripts": {
+    "stage": "node scripts/stage.mjs",
+    "start": "electron .",
+    "smoke": "electron . --smoke-test",
+    "test": "node --test test/",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.candledock.desktop",
+    "productName": "CandleDock",
+    "copyright": "CandleDock contributors · Based on Funnest Charts (Apache-2.0)",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "lib/**", "build/icon.png", "package.json"],
+    "extraResources": [{ "from": ".stage", "to": "." }],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "CandleDock-${version}-Windows-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CandleDock",
+      "artifactName": "CandleDock-${version}-Windows-x64-Setup.${ext}"
+    }
+  }
+}

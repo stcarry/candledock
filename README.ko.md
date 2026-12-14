@@ -12,6 +12,19 @@
 
 > **변경 고지** · 이 파일은 CandleDock 기여자가 [Funnest Charts](https://github.com/funnest-xyz/funnest-charts)의 원본을 수정했습니다. CandleDock은 원본 프로젝트의 비공식 포크입니다.
 
+## 다운로드
+
+바로 실행할 수 있는 빌드는 [Releases 페이지](https://github.com/stcarry/candledock/releases/latest)에 있어요.
+
+- **macOS** (Apple Silicon, macOS 14 이상): `CandleDock-<버전>-macOS-arm64.dmg`를 열고 CandleDock을 Applications로 끌어다 놓으세요.
+  Apple 공증을 받지 않은 앱이라 처음 한 번은 Finder에서 우클릭 → **열기**로 실행하거나,
+  **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**로 허용해야 해요.
+- **Windows** (10/11, 64비트): `CandleDock-<버전>-Windows-x64-Setup.exe`를 실행하거나, 설치 없이 쓰려면 `CandleDock-<버전>-Windows-x64.zip`을 풀어서 실행하세요.
+  설치 파일에 코드 서명이 없어 SmartScreen이 "Windows의 PC 보호"를 띄울 수 있어요. **추가 정보 → 실행**을 누르면 돼요.
+
+내려받은 파일은 같은 페이지의 `SHA256SUMS-*.txt`와 대조할 수 있어요. 앱과 백테스트 엔진은 모두 내 컴퓨터에서 돌고,
+시세는 Yahoo·Binance·Hyperliquid에서 바로 받으며, 텔레그램 토큰은 시스템 보안 저장소에만 보관돼요.
+
 ## 실행 및 빌드
 
 브라우저에서 실행하려면 Node.js와 pnpm이 설치된 상태에서 다음을 실행하세요.
@@ -32,6 +45,15 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r apps/backtest/legacy/requirements.txt pyinstaller
 FUNNEST_BUILD_PYTHON="$PWD/.venv/bin/python" apps/desktop/build.sh
 ```
+
+Windows 앱은 같은 웹 앱·브리지·백테스트 엔진을 재사용하는 Electron 셸([`electron/`](electron))이에요. Python과 Node가 설치된 Windows에서 이렇게 빌드해요.
+
+```sh
+pip install -r apps/backtest/legacy/requirements.txt pyinstaller
+cd electron && npm ci && node scripts/stage.mjs && npm run dist
+```
+
+[`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)이 CI에서 같은 일을 하고, 결과물을 조용히 설치해 스모크 테스트까지 통과해야 게시해요.
 
 ![트레이딩 차트: 십자선, 봉 단위, 라이트·다크, 캔들 색](docs/media/trading-chart.gif)
 

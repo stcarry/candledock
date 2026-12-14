@@ -12,6 +12,19 @@ An open-source desktop app for market charts, paper trading, and backtesting.
 
 > **Modification notice** · CandleDock contributors modified this file from [Funnest Charts](https://github.com/funnest-xyz/funnest-charts). CandleDock is an independent fork.
 
+## Download
+
+Ready-to-run builds are on the [Releases page](https://github.com/stcarry/candledock/releases/latest):
+
+- **macOS** (Apple Silicon, macOS 14+): open `CandleDock-<version>-macOS-arm64.dmg` and drag CandleDock to Applications.
+  The app is not notarized by Apple, so the first launch needs one extra step: open it from Finder with right-click → **Open**,
+  or allow it in **System Settings → Privacy & Security → Open Anyway**.
+- **Windows** (10/11, 64-bit): run `CandleDock-<version>-Windows-x64-Setup.exe`, or unzip the portable `CandleDock-<version>-Windows-x64.zip`.
+  The installer is not code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
+
+Check a download against `SHA256SUMS-*.txt` on the same page. The app and the backtest engine run entirely on your computer;
+quotes come straight from Yahoo, Binance and Hyperliquid, and your Telegram token stays in the system credential store.
+
 ## Run and build
 
 With Node.js and pnpm installed, start the browser app with:
@@ -32,6 +45,15 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r apps/backtest/legacy/requirements.txt pyinstaller
 FUNNEST_BUILD_PYTHON="$PWD/.venv/bin/python" apps/desktop/build.sh
 ```
+
+The Windows app is an Electron shell in [`electron/`](electron) that reuses the same web app, bridge and backtest engine. Build it on Windows with Python and Node installed:
+
+```sh
+pip install -r apps/backtest/legacy/requirements.txt pyinstaller
+cd electron && npm ci && node scripts/stage.mjs && npm run dist
+```
+
+[`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml) does the same in CI, installs the result silently and smoke-tests it before anything is published.
 
 ![Trading chart: crosshair, intervals, light/dark and candle colors](docs/media/trading-chart.gif)
 

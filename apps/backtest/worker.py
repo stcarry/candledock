@@ -3,12 +3,31 @@
 No HTTP listener. Stdout is reserved for the protocol; libraries log to stderr.
 """
 from __future__ import annotations
-import asyncio, contextlib, fcntl, importlib, json, math, os, re, shutil, sys
+import asyncio, contextlib, importlib, json, math, os, re, shutil, sys
 from pathlib import Path
+try:
+    import fcntl  # macOS / Linux
+except ImportError:  # Windows
+    fcntl=None
+    import msvcrt
+# The desktop shell reads UTF-8 files; never inherit a locale code page (cp949 on Korean Windows).
+for _stream in (sys.stdout,sys.stderr):
+    with contextlib.suppress(Exception):_stream.reconfigure(encoding='utf-8')
 ROOT=Path(__file__).resolve().parent
 LEGACY=ROOT/'legacy'
 sys.path.insert(0,str(LEGACY))
-STORE=Path(os.environ.get('FUNNEST_BACKTEST_DATA',str(Path.home()/'Library/Application Support/CandleDock/Backtest')))
+def default_store():
+    if sys.platform=='win32':base=Path(os.environ.get('APPDATA') or Path.home()/'AppData/Roaming')
+    elif sys.platform=='darwin':base=Path.home()/'Library/Application Support'
+    else:base=Path(os.environ.get('XDG_DATA_HOME') or Path.home()/'.local/share')
+    return base/'CandleDock/Backtest'
+def lock_exclusive(handle):
+    if fcntl:fcntl.flock(handle,fcntl.LOCK_EX);return
+    handle.seek(0)
+    while True:
+        try:msvcrt.locking(handle.fileno(),msvcrt.LK_LOCK,1);return
+        except OSError:continue  # LK_LOCK gives up after 10 s; keep waiting like flock does
+STORE=Path(os.environ.get('FUNNEST_BACKTEST_DATA',str(default_store())))
 STORE.mkdir(parents=True,exist_ok=True)
 os.environ.setdefault('MPLCONFIGDIR',str(STORE/'matplotlib'))
 # Import can print third party notices. Never contaminate the IPC JSON stream.
@@ -26,7 +45,7 @@ def initialize_store():
 
 def atomic_json(path,value):
     temp=path.with_suffix('.tmp')
-    temp.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,indent=2))
+    temp.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,indent=2),encoding='utf-8')
     temp.replace(path)
 legacy_app._save_portfolios=lambda value:atomic_json(STORE/'portfolios.json',value)
 legacy_app._save_dashboard=lambda value:atomic_json(STORE/'dashboard_history.json',value)
@@ -148,13 +167,13 @@ def build_web(target,lang=None):
         html=html.replace('</body>','<script src="integration.js"></script></body>')
         html=html.replace('<span class="sidebar-logo-text">Backtest</span>','<span class="sidebar-logo-text">CandleDock Backtest</span>')
         html=html.replace('<span class="sidebar-logo-badge">Beta</span>','<span class="sidebar-logo-badge">'+tr('일봉','Daily')+'</span>')
-        (target/name).write_text(html)
+        (target/name).write_text(html,encoding='utf-8')
     shutil.copy2(ROOT/'integration.js',target/'integration.js')
 
 if __name__=='__main__':
     with contextlib.redirect_stdout(sys.stderr):
         with (STORE/'worker.lock').open('a') as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX)
+            lock_exclusive(lock)
             initialize_store()
             if len(sys.argv)>1 and sys.argv[1]=='--build-web':
                 # usage: worker.py --build-web <target-dir> [ko|en]
