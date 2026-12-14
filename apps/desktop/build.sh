@@ -6,6 +6,8 @@ STAGE="${FUNNEST_STAGE:-/private/tmp/candledock-build}"
 APP="$STAGE/CandleDock.app"
 cd "$ROOT"
 pnpm --filter playground exec vite build --config vite.desktop.config.ts
+# Demo symbol logos are other companies' trademarks (see scripts/fetch-logos.mjs): never ship them in a release.
+rm -rf apps/playground/dist-desktop/logos
 python3 - <<'PYBUILD'
 from pathlib import Path
 p=Path('apps/playground')
