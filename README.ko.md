@@ -8,22 +8,34 @@
 
 [English](README.md) · **한국어**
 
+[![최신 릴리스](https://img.shields.io/github/v/release/stcarry/candledock?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=3182f6)](https://github.com/stcarry/candledock/releases/latest) [![라이선스](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) ![플랫폼](https://img.shields.io/badge/macOS%20%C2%B7%20Windows-%EC%A7%80%EC%9B%90-lightgrey)
+
+**[⬇ macOS / Windows 다운로드](https://stcarry.github.io/candledock/)** · [설치 안내](https://stcarry.github.io/candledock/#install) · [모든 릴리스](https://github.com/stcarry/candledock/releases/latest)
+
 </div>
 
 > **변경 고지** · 이 파일은 CandleDock 기여자가 [Funnest Charts](https://github.com/funnest-xyz/funnest-charts)의 원본을 수정했습니다. CandleDock은 원본 프로젝트의 비공식 포크입니다.
 
 ## 다운로드
 
-바로 실행할 수 있는 빌드는 [Releases 페이지](https://github.com/stcarry/candledock/releases/latest)에 있어요.
+> **처음이세요?** [설치 안내 페이지](https://stcarry.github.io/candledock/#install)에서 내 컴퓨터에 맞는 다운로드 버튼과 따라 하기 쉬운 설치 순서를 한국어·영어로 볼 수 있어요.
 
-- **macOS** (Apple Silicon, macOS 14 이상): `CandleDock-<버전>-macOS-arm64.dmg`를 열고 CandleDock을 Applications로 끌어다 놓으세요.
-  Apple 공증을 받지 않은 앱이라 처음 한 번은 Finder에서 우클릭 → **열기**로 실행하거나,
-  **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**로 허용해야 해요.
-- **Windows** (10/11, 64비트): `CandleDock-<버전>-Windows-x64-Setup.exe`를 실행하거나, 설치 없이 쓰려면 `CandleDock-<버전>-Windows-x64.zip`을 풀어서 실행하세요.
-  설치 파일에 코드 서명이 없어 SmartScreen이 "Windows의 PC 보호"를 띄울 수 있어요. **추가 정보 → 실행**을 누르면 돼요.
+바로 실행할 수 있는 빌드는 [Releases 페이지](https://github.com/stcarry/candledock/releases/latest)에 있어요. 무료이고 가입도 필요 없어요.
+
+- **macOS** (Apple Silicon M1 이상, macOS 14 이상 · Intel Mac용은 아직 없어요)
+  1. `CandleDock-<버전>-macOS-arm64.dmg`를 열고 CandleDock을 **Applications**로 끌어다 놓으세요.
+  2. 처음 한 번만: Applications에서 CandleDock을 **우클릭 → 열기 → 열기**를 누르세요. Apple 공증(유료 개발자 계정 필요)을 받지 않은 앱이라 그냥 더블클릭하면 한 번 막혀요.
+     막혔다면 **시스템 설정 → 개인정보 보호 및 보안**을 아래로 내려 **그래도 열기**를 누르면 돼요.
+     터미널을 쓴다면 `xattr -dr com.apple.quarantine /Applications/CandleDock.app` 한 줄도 같은 효과예요.
+- **Windows** (10/11, 64비트)
+  1. `CandleDock-<버전>-Windows-x64-Setup.exe`를 실행하세요. 관리자 권한은 필요 없어요.
+  2. **"Windows의 PC 보호"**가 뜨면 **추가 정보 → 실행**을 누르세요. 설치 파일에 코드 서명(유료 인증서 필요)이 없어서 나오는 안내예요.
+  3. 설치 없이 쓰려면 `CandleDock-<버전>-Windows-x64.zip`을 원하는 폴더에 풀고 `CandleDock.exe`를 실행하세요.
 
 내려받은 파일은 같은 페이지의 `SHA256SUMS-*.txt`와 대조할 수 있어요. 앱과 백테스트 엔진은 모두 내 컴퓨터에서 돌고,
 시세는 Yahoo·Binance·Hyperliquid에서 바로 받으며, 텔레그램 토큰은 시스템 보안 저장소에만 보관돼요.
+저장된 데이터는 `~/Library/Application Support/CandleDock`(macOS) 또는 `%APPDATA%\CandleDock`(Windows)에 있어요. 테마 버튼 옆 언어 버튼으로 한국어 ↔ English를 바꿀 수 있어요.
+문제가 생기면 운영체제와 무엇을 눌렀는지 적어 [이슈](https://github.com/stcarry/candledock/issues)를 남겨주세요.
 
 ## 실행 및 빌드
 

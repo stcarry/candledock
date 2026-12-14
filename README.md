@@ -8,22 +8,34 @@ An open-source desktop app for market charts, paper trading, and backtesting.
 
 **English** · [한국어](README.ko.md)
 
+[![Latest release](https://img.shields.io/github/v/release/stcarry/candledock?label=download&color=3182f6)](https://github.com/stcarry/candledock/releases/latest) [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) ![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows-supported-lightgrey)
+
+**[⬇ Download for macOS / Windows](https://stcarry.github.io/candledock/)** · [Install guide](https://stcarry.github.io/candledock/#install) · [All releases](https://github.com/stcarry/candledock/releases/latest)
+
 </div>
 
 > **Modification notice** · CandleDock contributors modified this file from [Funnest Charts](https://github.com/funnest-xyz/funnest-charts). CandleDock is an independent fork.
 
 ## Download
 
-Ready-to-run builds are on the [Releases page](https://github.com/stcarry/candledock/releases/latest):
+> **New here?** The [install guide](https://stcarry.github.io/candledock/#install) walks you through it with the right download button for your computer, in English and Korean.
 
-- **macOS** (Apple Silicon, macOS 14+): open `CandleDock-<version>-macOS-arm64.dmg` and drag CandleDock to Applications.
-  The app is not notarized by Apple, so the first launch needs one extra step: open it from Finder with right-click → **Open**,
-  or allow it in **System Settings → Privacy & Security → Open Anyway**.
-- **Windows** (10/11, 64-bit): run `CandleDock-<version>-Windows-x64-Setup.exe`, or unzip the portable `CandleDock-<version>-Windows-x64.zip`.
-  The installer is not code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
+Ready-to-run builds are on the [Releases page](https://github.com/stcarry/candledock/releases/latest). Free, no account, no sign-up:
+
+- **macOS** (Apple Silicon M1 or newer, macOS 14+; no Intel build yet)
+  1. Open `CandleDock-<version>-macOS-arm64.dmg` and drag CandleDock onto **Applications**.
+  2. First launch only: in Applications, **right-click CandleDock → Open → Open**. The app isn't notarized by Apple (that needs a paid developer account), so a plain double-click is blocked once.
+     If it was blocked, go to **System Settings → Privacy & Security**, scroll down and press **Open Anyway**.
+     Terminal users can run `xattr -dr com.apple.quarantine /Applications/CandleDock.app` instead.
+- **Windows** (10/11, 64-bit)
+  1. Run `CandleDock-<version>-Windows-x64-Setup.exe`. No administrator rights needed.
+  2. If you see **"Windows protected your PC"**, click **More info → Run anyway**. The installer isn't code-signed (that needs a paid certificate).
+  3. Prefer no installer? Unzip `CandleDock-<version>-Windows-x64.zip` anywhere and run `CandleDock.exe`.
 
 Check a download against `SHA256SUMS-*.txt` on the same page. The app and the backtest engine run entirely on your computer;
 quotes come straight from Yahoo, Binance and Hyperliquid, and your Telegram token stays in the system credential store.
+Your data lives in `~/Library/Application Support/CandleDock` (macOS) or `%APPDATA%\CandleDock` (Windows). The language button next to the theme switch changes English ↔ Korean.
+Problems? [Open an issue](https://github.com/stcarry/candledock/issues) with your OS and what you clicked.
 
 ## Run and build
 
