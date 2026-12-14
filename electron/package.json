@@ -12,7 +12,7 @@
     "stage": "node scripts/stage.mjs",
     "start": "electron .",
     "smoke": "electron . --smoke-test",
-    "test": "node --test test/",
+    "test": "node --test",
     "dist": "electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
