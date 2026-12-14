@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% block title %}전략 대시보드{% endblock %}
+{% block title %}{{ tr('전략 대시보드','Strategy Dashboard') }}{% endblock %}
 
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
@@ -124,8 +124,8 @@
 
 {% block content %}
 <div class="page-header">
-  <h1>📊 전략 대시보드</h1>
-  <p style="color:var(--c-text-muted); margin-top:4px;">텔레그램 알림 기반 실시간 전략 현황</p>
+  <h1>📊 {{ tr('전략 대시보드','Strategy Dashboard') }}</h1>
+  <p style="color:var(--c-text-muted); margin-top:4px;">{{ tr('텔레그램 알림 기반 실시간 전략 현황','Live strategy status based on Telegram alerts') }}</p>
 </div>
 
 <!-- Strategy Tabs -->
@@ -134,7 +134,7 @@
     <span class="badge-strategy badge-vr">VR</span> TQQQ
   </button>
   <button class="tab-btn" data-strategy="infinite" data-ticker="SOXL" onclick="switchStrategy('infinite','SOXL')">
-    <span class="badge-strategy badge-infinite">무한매수</span> SOXL
+    <span class="badge-strategy badge-infinite">{{ tr('무한매수','Infinite Buying') }}</span> SOXL
   </button>
 </div>
 
@@ -144,16 +144,16 @@
 <!-- Charts -->
 <div class="chart-grid">
   <div class="chart-card">
-    <h3 id="main-chart-title">평가금 & V밴드 추이</h3>
+    <h3 id="main-chart-title">{% if get_lang() == 'en' %}Equity value &amp; V-band trend{% else %}평가금 & V밴드 추이{% endif %}</h3>
     <div class="chart-canvas-wrap"><canvas id="mainChart"></canvas></div>
   </div>
   <div class="chart-row">
     <div class="chart-card">
-      <h3 id="sub-chart-1-title">가격 추이</h3>
+      <h3 id="sub-chart-1-title">{{ tr('가격 추이','Price trend') }}</h3>
       <div class="chart-canvas-wrap"><canvas id="subChart1"></canvas></div>
     </div>
     <div class="chart-card">
-      <h3 id="sub-chart-2-title">Pool 변동</h3>
+      <h3 id="sub-chart-2-title">{{ tr('Pool 변동','Pool changes') }}</h3>
       <div class="chart-canvas-wrap"><canvas id="subChart2"></canvas></div>
     </div>
   </div>
@@ -162,9 +162,9 @@
 <!-- History Table -->
 <div class="history-section">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-    <h3 style="font-size:15px; font-weight:600; color:var(--c-text-heading); margin:0;">📋 히스토리</h3>
+    <h3 style="font-size:15px; font-weight:600; color:var(--c-text-heading); margin:0;">{{ tr('📋 히스토리','📋 History') }}</h3>
     <div style="display:flex; gap:8px;">
-      <button class="btn btn-secondary" style="font-size:12px; padding:6px 14px;" onclick="exportData()">내보내기</button>
+      <button class="btn btn-secondary" style="font-size:12px; padding:6px 14px;" onclick="exportData()">{{ tr('내보내기','Export') }}</button>
     </div>
   </div>
   <div class="history-table-wrap">
@@ -174,23 +174,23 @@
 
 <!-- Data Input -->
 <div class="input-section">
-  <h3>💬 텔레그램 메시지 입력</h3>
+  <h3>{{ tr('💬 텔레그램 메시지 입력','💬 Enter Telegram Message') }}</h3>
   <p style="font-size:13px; color:var(--c-text-muted); margin-bottom:16px;">
-    텔레그램 알림 메시지를 붙여넣으면 자동으로 파싱하여 데이터를 추가합니다.
+    {{ tr('텔레그램 알림 메시지를 붙여넣으면 자동으로 파싱하여 데이터를 추가합니다.','Paste a Telegram alert message and it will be parsed automatically so the data can be added.') }}
   </p>
   <div class="input-row">
     <div>
-      <label class="form-label" style="font-size:12px;">날짜</label>
+      <label class="form-label" style="font-size:12px;">{{ tr('날짜','Date') }}</label>
       <input type="date" class="input input-date" id="input-date" value="">
     </div>
     <div style="flex:1; min-width:260px;">
-      <label class="form-label" style="font-size:12px;">메시지 내용</label>
+      <label class="form-label" style="font-size:12px;">{{ tr('메시지 내용','Message') }}</label>
       <textarea id="input-message" placeholder="[Laore_VR] 사이클 #1 / Day 5&#10;모드: accumulate&#10;────────────&#10;V(목표): $6498.82&#10;..."></textarea>
     </div>
   </div>
   <div class="input-actions">
-    <button class="btn btn-secondary" onclick="parseMessage()">🔍 미리보기</button>
-    <button class="btn btn-primary" onclick="saveMessage()" id="btn-save" disabled>💾 저장</button>
+    <button class="btn btn-secondary" onclick="parseMessage()">{{ tr('🔍 미리보기','🔍 Preview') }}</button>
+    <button class="btn btn-primary" onclick="saveMessage()" id="btn-save" disabled>{{ tr('💾 저장','💾 Save') }}</button>
   </div>
   <div class="parse-preview" id="parse-preview">
     <pre id="parse-preview-content"></pre>

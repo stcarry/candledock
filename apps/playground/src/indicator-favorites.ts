@@ -1,4 +1,10 @@
 import {type Chart} from '@funnest/charts';
+import {createT,getLang} from './i18n';
+
+const t = createT({
+  ko: {macdStrategy:'MACD 전략',fiveMa:'5종 이동평균선',volume:'거래량',favorite:'{label} 즐겨찾기'},
+  en: {macdStrategy:'MACD strategy',fiveMa:'Moving averages (5)',volume:'Volume',favorite:'{label} favorite'},
+});
 
 const STORAGE_KEY = 'fnc-indicator-favorites-v1';
 const menuOnly = new Set(['bb','macd-strategy']);
@@ -15,11 +21,11 @@ export function mountIndicatorFavorites(chart:Chart) {
   const toolbar = document.querySelector<HTMLElement>('#indicator-favorites')!;
   const indicators = chart.indicatorDefinitions()
     .filter(definition=>!definition.hidden)
-    .map(definition=>({type:definition.type,label:definition.type==='macd-strategy'?'MACD 전략':
-      definition.type==='custom-five-ma'?'5종 이동평균선':definition.name.ko}));
+    .map(definition=>({type:definition.type,label:definition.type==='macd-strategy'?t('macdStrategy'):
+      definition.type==='custom-five-ma'?t('fiveMa'):definition.name[getLang()]}));
   const entries = [
     ...indicators,
-    {type:'volume',label:'거래량'},
+    {type:'volume',label:t('volume')},
   ];
   const controls = new Map<string,{toggle:HTMLButtonElement;star:HTMLButtonElement}>();
   const shortcuts = new Map<string,HTMLButtonElement>();
@@ -82,8 +88,8 @@ export function mountIndicatorFavorites(chart:Chart) {
     const star=document.createElement('button');
     star.type='button';
     star.className='indicator-star';
-    star.setAttribute('aria-label',`${label} 즐겨찾기`);
-    star.title=`${label} 즐겨찾기`;
+    star.setAttribute('aria-label',t('favorite',{label}));
+    star.title=t('favorite',{label});
     star.onclick=()=>{
       if(favorites.has(type)) favorites.delete(type);
       else favorites.add(type);

@@ -13,49 +13,67 @@ import logging
 import pandas as pd
 from data.fetcher import fetch
 from utils.metrics import summarize, compute_running_metrics
+from i18n import tr
+from .._meta import lazy_strategy_attrs, no_data_error, start_adjusted_notice
 
 logger = logging.getLogger(__name__)
 
-STRATEGY_TITLE = "라오어 무한매수"
-STRATEGY_DESCRIPTION = (
-    "초기 투자금을 N회 분할 매수하고, 평균 매수가 대비 목표 수익률 도달 시 "
-    "전량 익절 후 처음부터 반복하는 전략입니다. (단, 40회차 등 원금이 모두 소진되면 수익/손실에 상관없이 당일 종가로 전량 강제 청산 후 사이클이 리셋됩니다)"
-)
+def strategy_title() -> str:
+    return tr("라오어 무한매수", "Laoer Infinite Buying (무한매수법)")
 
-STRATEGY_PARAMS = [
-    {
-        "name": "initial_capital",
-        "label": "초기 투자금",
-        "type": "number",
-        "default": 10000,
-        "required": True,
-        "hint": "총 투자 예수금 (분할 매수 재원)",
-        "min": 1,
-        "step": 1,
-    },
-    {
-        "name": "divide_count",
-        "label": "분할 매수 횟수",
-        "type": "number",
-        "default": 40,
-        "required": False,
-        "hint": "초기 투자금을 몇 회로 나눠 매수할지 (기본: 40회)",
-        "min": 2,
-        "max": 200,
-        "step": 1,
-    },
-    {
-        "name": "profit_target",
-        "label": "익절 목표 수익률 (%)",
-        "type": "number",
-        "default": 10,
-        "required": False,
-        "hint": "평균 매수가 대비 이 수익률 달성 시 전량 익절 (기본: 10%)",
-        "min": 0.1,
-        "max": 100,
-        "step": 0.1,
-    },
-]
+
+def strategy_description() -> str:
+    return tr(
+        "초기 투자금을 N회 분할 매수하고, 평균 매수가 대비 목표 수익률 도달 시 "
+        "전량 익절 후 처음부터 반복하는 전략입니다. (단, 40회차 등 원금이 모두 소진되면 수익/손실에 상관없이 당일 종가로 전량 강제 청산 후 사이클이 리셋됩니다)",
+        "Splits the initial capital into N scaled buys and, once the target return over the average buy price is reached, "
+        "sells everything to take profit and starts over from the first round. (If the capital is fully used up, e.g. at round 40, "
+        "the whole position is force-liquidated at that day's close regardless of profit or loss, and the cycle resets.)",
+    )
+
+
+def strategy_params() -> list:
+    return [
+        {
+            "name": "initial_capital",
+            "label": tr("초기 투자금", "Initial capital"),
+            "type": "number",
+            "default": 10000,
+            "required": True,
+            "hint": tr("총 투자 예수금 (분할 매수 재원)", "Total cash to invest (funds the scaled buys)"),
+            "min": 1,
+            "step": 1,
+        },
+        {
+            "name": "divide_count",
+            "label": tr("분할 매수 횟수", "Number of scaled buys"),
+            "type": "number",
+            "default": 40,
+            "required": False,
+            "hint": tr("초기 투자금을 몇 회로 나눠 매수할지 (기본: 40회)", "How many parts to split the initial capital into (default: 40)"),
+            "min": 2,
+            "max": 200,
+            "step": 1,
+        },
+        {
+            "name": "profit_target",
+            "label": tr("익절 목표 수익률 (%)", "Take-profit target return (%)"),
+            "type": "number",
+            "default": 10,
+            "required": False,
+            "hint": tr(
+                "평균 매수가 대비 이 수익률 달성 시 전량 익절 (기본: 10%)",
+                "Sell everything to take profit once this return over the average buy price is reached (default: 10%)",
+            ),
+            "min": 0.1,
+            "max": 100,
+            "step": 0.1,
+        },
+    ]
+
+
+# STRATEGY_TITLE / STRATEGY_DESCRIPTION / STRATEGY_PARAMS 는 호출 시점의 언어로 계산된다 (strategies/_meta.py 참고).
+__getattr__ = lazy_strategy_attrs(globals())
 
 
 def run(params: dict) -> dict:
@@ -68,7 +86,7 @@ def run(params: dict) -> dict:
 
     df = fetch(ticker, start, end, "open")
     if df.empty:
-        raise ValueError(f"데이터 없음: {ticker}")
+        raise ValueError(no_data_error(ticker))
 
     # ── 기간 자동 조정 로직 ──────────────────────
     requested_start = pd.Timestamp(start)
@@ -76,8 +94,7 @@ def run(params: dict) -> dict:
 
     notices = []
     if actual_start > requested_start:
-        notice_msg = f"종목({ticker})이 요청하신 시작일({start})에 존재하지 않아, " \
-                     f"백테스트 시작일을 {actual_start.strftime('%Y-%m-%d')}로 자동 조정했습니다."
+        notice_msg = start_adjusted_notice(ticker, start, actual_start.strftime('%Y-%m-%d'))
         notices.append(notice_msg)
         df = df[df.index >= actual_start]
 
@@ -96,7 +113,8 @@ def run(params: dict) -> dict:
     for dt, row in df.iterrows():
         close_p = float(row["Close"])
         high_p  = float(row.get("High", close_p))
-        action  = "관망"
+        action  = tr("관망", "Hold")
+        idle    = True   # 오늘 매수/매도 행동이 없었는지 (표시 문자열과 분리)
 
         # ── 익절 판단 (장중 고가 기준) ──────────────
         if qty > 0 and avg_price > 0:
@@ -107,10 +125,11 @@ def run(params: dict) -> dict:
                 qty        = 0.0
                 avg_price  = 0.0
                 day_count  = 0
-                action     = f"목표 달성 익절 (+{int(profit_target*100)}%)"
+                action     = tr(f"목표 달성 익절 (+{int(profit_target*100)}%)", f"Target reached - take profit (+{int(profit_target*100)}%)")
+                idle       = False
 
         # ── 매수 (N회차 이내 & 예수금 충분) ──────────
-        if day_count < divide_count and cash >= daily_budget and action == "관망":
+        if day_count < divide_count and cash >= daily_budget and idle:
             buy_qty        = daily_budget / close_p
             new_total_cost = (qty * avg_price) + (buy_qty * close_p)
             trades.append({"date":dt.strftime("%Y-%m-%d"),"action":"BUY","qty":buy_qty,"price":close_p,"tag":"installment"})
@@ -118,16 +137,17 @@ def run(params: dict) -> dict:
             avg_price      = new_total_cost / qty
             cash          -= buy_qty * close_p
             day_count     += 1
-            action         = f"{day_count}회차 분할매수"
+            action         = tr(f"{day_count}회차 분할매수", f"Scaled buy #{day_count}")
+            idle           = False
 
         # ── 원금 소진(40회차) 도달 시 강제 청산 (손절 또는 강제 익절) ──────────
-        if day_count >= divide_count and action != "관망":
+        if day_count >= divide_count and not idle:
             trades.append({"date":dt.strftime("%Y-%m-%d"),"action":"SELL","qty":qty,"price":close_p,"tag":"cycle-liquidation"})
             cash      += qty * close_p
             qty        = 0.0
             avg_price  = 0.0
             day_count  = 0
-            action     = f"{divide_count}회차 도달 전량청산"
+            action     = tr(f"{divide_count}회차 도달 전량청산", f"Round {divide_count} reached - full liquidation")
 
         stock_eval   = qty * close_p
         total_equity = stock_eval + cash

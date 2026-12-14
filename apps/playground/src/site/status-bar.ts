@@ -6,6 +6,22 @@
  */
 import { sessionStatus, type ConnectionState } from '@funnest/charts';
 import type { TradingChart } from '@funnest/charts-ui';
+import { createT, intlLocale } from '../i18n';
+
+const t = createT({
+  ko: {
+    dh: '{d}일 {h}시간', hm: '{h}시간 {m}분', ms: '{m}분 {s}초',
+    allDay: '{ex} 24시간 거래', regular: '정규장 · ', closesIn: '{ex} {reg}{d} 후 마감',
+    regularEnded: '정규장 종료', closed: '휴장', opensIn: '{ex} {state} · {d} 후 개장',
+    connected: '연결됨', reconnecting: '재연결 중', connecting: '연결 중', disconnected: '연결 끊김', latency: '응답 지연',
+  },
+  en: {
+    dh: '{d}d {h}h', hm: '{h}h {m}m', ms: '{m}m {s}s',
+    allDay: '{ex} 24h trading', regular: 'Regular session · ', closesIn: '{ex} {reg}closes in {d}',
+    regularEnded: 'Regular session ended', closed: 'Closed', opensIn: '{ex} {state} · opens in {d}',
+    connected: 'Connected', reconnecting: 'Reconnecting', connecting: 'Connecting', disconnected: 'Disconnected', latency: 'Latency',
+  },
+});
 
 const CLOCK_ICON =
   '<svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 1.5"/></svg>';
@@ -22,9 +38,9 @@ function duration(ms: number): string {
   const h = Math.floor((total % 86400) / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (d > 0) return `${d}일 ${h}시간`;
-  if (h > 0) return `${h}시간 ${m}분`;
-  return `${m}분 ${pad2(s)}초`;
+  if (d > 0) return t('dh', { d, h });
+  if (h > 0) return t('hm', { h, m });
+  return t('ms', { m, s: pad2(s) });
 }
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -40,7 +56,7 @@ export function mountStatusBar(widget: TradingChart, { timeZone = 'Asia/Seoul', 
   const bar = Object.assign(document.createElement('div'), { className: 'site-status' });
   bar.setAttribute('role', 'status');
   slots.footer.appendChild(bar);
-  const clock = new Intl.DateTimeFormat('ko-KR', {
+  const clock = new Intl.DateTimeFormat(intlLocale(), {
     timeZone,
     month: '2-digit',
     day: '2-digit',
@@ -62,10 +78,10 @@ export function mountStatusBar(widget: TradingChart, { timeZone = 'Asia/Seoul', 
       open = st.open;
       session =
         st.nextChange === null
-          ? `${info.exchange} 24시간 거래`
+          ? t('allDay', { ex: info.exchange })
           : st.open
-            ? `${info.exchange} ${info.extendedHoursAvailable ? '정규장 · ' : ''}${duration(st.nextChange - now)} 후 마감`
-            : `${info.exchange} ${info.extendedHoursAvailable ? '정규장 종료' : '휴장'} · ${duration(st.nextChange - now)} 후 개장`;
+            ? t('closesIn', { ex: info.exchange, reg: info.extendedHoursAvailable ? t('regular') : '', d: duration(st.nextChange - now) })
+            : t('opensIn', { ex: info.exchange, state: info.extendedHoursAvailable ? t('regularEnded') : t('closed'), d: duration(st.nextChange - now) });
     }
     const latency = connection?.latency;
     const status = connection?.status;
@@ -75,17 +91,17 @@ export function mountStatusBar(widget: TradingChart, { timeZone = 'Asia/Seoul', 
       status === 'connected'
         ? latency !== undefined
           ? `${latency}ms`
-          : '연결됨'
+          : t('connected')
         : status === 'reconnecting'
-          ? '재연결 중'
+          ? t('reconnecting')
           : status === 'connecting'
-            ? '연결 중'
-            : '연결 끊김';
+            ? t('connecting')
+            : t('disconnected');
 
     bar.innerHTML =
       (info ? `<span class="site-session${open ? ' is-open' : ''}"><i></i>${session}</span>` : '') +
       `<span class="site-clock">${CLOCK_ICON}${clock.format(now)} ${zoneLabel}</span>` +
-      (connection ? `<span class="site-divider" aria-hidden="true"></span><span class="site-conn site-conn-${quality}" title="응답 지연">${wifiIcon(bars)}${connText}</span>` : '');
+      (connection ? `<span class="site-divider" aria-hidden="true"></span><span class="site-conn site-conn-${quality}" title="${t('latency')}">${wifiIcon(bars)}${connText}</span>` : '');
   };
 
   const offs = [

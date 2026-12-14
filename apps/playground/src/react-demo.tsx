@@ -1,4 +1,6 @@
+// Modified by CandleDock contributors. This file differs from its upstream or earlier public version.
 import { formatPrice, type ChartState, type Quote } from '@funnest/charts';
+import {getLang} from './i18n';
 import { FnChart, FnChartSlot, useChartEvent, useFnChart, type TradingChart } from '@funnest/charts-react';
 import { StrictMode, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -37,11 +39,11 @@ function App() {
             {s}
           </button>
         ))}
-        <button id="save" onClick={() => (setSaved(chartRef.current!.save()), setLog('저장됨'))}>
-          레이아웃 저장
+        <button id="save" onClick={() => (setSaved(chartRef.current!.save()), setLog(getLang()==='en'?'Saved':'저장됨'))}>
+          {getLang()==='en'?'Save layout':'레이아웃 저장'}
         </button>
-        <button id="load" disabled={!saved} onClick={() => saved && chartRef.current!.load(saved).then(() => setLog('복원됨'))}>
-          복원
+        <button id="load" disabled={!saved} onClick={() => saved && chartRef.current!.load(saved).then(() => setLog(getLang()==='en'?'Restored':'복원됨'))}>
+          {getLang()==='en'?'Restore':'복원'}
         </button>
         <span id="log">{log}</span>
       </nav>

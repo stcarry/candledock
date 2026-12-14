@@ -1,4 +1,5 @@
 // Modified by CandleDock contributors. This file differs from its upstream or earlier public version.
+import { setCustomLocale } from './custom/messages.js';
 import { recognizeStroke, type StrokePoint, type StrokeShape } from './objects/stroke.js';
 import { Emitter } from './events.js';
 import { Interaction, type HitRegion, type InteractionHost } from './interaction.js';
@@ -445,6 +446,7 @@ export class Chart {
   constructor(container: HTMLElement, options: ChartOptions = {}) {
     this.theme = { ...lightTheme, ...options.theme };
     this.locale = options.locale ?? browserLocale();
+    setCustomLocale(this.locale);
     this.formatter = new TimeFormatter(options.timezone ?? defaultTimeZone(), this.locale);
     this.pricePrecision = options.pricePrecision ?? 2;
     this.tickSize = options.tickSize ?? 0;
@@ -1896,6 +1898,7 @@ export class Chart {
 
   setLocale(locale: Locale): void {
     this.locale = locale;
+    setCustomLocale(locale);
     this.formatter = new TimeFormatter(this.formatter.timeZone, locale);
     this.invalidate();
   }

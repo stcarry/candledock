@@ -9,7 +9,8 @@ mkdir -p "$STAGE/backtest-cache" "$STAGE/legacy-source"
 rsync -a --delete --delete-excluded --exclude '__pycache__/' --exclude 'portfolios.json' --exclude 'dashboard_history.json' --exclude '.env*' "$ROOT/apps/backtest/legacy/" "$STAGE/legacy-source/"
 export MPLCONFIGDIR="$STAGE/backtest-cache/matplotlib"
 export FUNNEST_BACKTEST_DATA="$STAGE/backtest-cache/user-data"
-"$PYTHON" apps/backtest/worker.py --build-web apps/playground/dist-desktop/backtest
+"$PYTHON" apps/backtest/worker.py --build-web apps/playground/dist-desktop/backtest ko
+"$PYTHON" apps/backtest/worker.py --build-web apps/playground/dist-desktop/backtest-en en
 "$PYTHON" -m PyInstaller --noconfirm --clean --onedir --name BacktestWorker \
  --distpath "$STAGE/python-dist" --workpath "$STAGE/python-build" --specpath "$STAGE" \
  --paths "$ROOT/apps/backtest/legacy" \

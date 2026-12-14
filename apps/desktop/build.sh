@@ -16,7 +16,7 @@ s=s.replace('/candledock-icon.png','candledock-icon.png')
 (p/'dist-desktop/index.html').write_text(s)
 PYBUILD
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Web" "$STAGE/module-cache"
-xcrun swiftc -swift-version 6 -default-isolation MainActor -enable-upcoming-feature NonisolatedNonsendingByDefault -parse-as-library -O -target "${FUNNEST_ARCH:-$(uname -m)}-apple-macosx14.0" -module-cache-path "$STAGE/module-cache" apps/desktop/MarketAPI.swift apps/desktop/CryptoAPI.swift apps/desktop/NativeFileReader.swift apps/desktop/BacktestWorker.swift apps/desktop/TelegramAlerts.swift apps/desktop/App.swift -o "$APP/Contents/MacOS/CandleDock" -framework AppKit -framework WebKit -framework UserNotifications -framework Security
+xcrun swiftc -swift-version 6 -default-isolation MainActor -enable-upcoming-feature NonisolatedNonsendingByDefault -parse-as-library -O -target "${FUNNEST_ARCH:-$(uname -m)}-apple-macosx14.0" -module-cache-path "$STAGE/module-cache" apps/desktop/L10n.swift apps/desktop/MarketAPI.swift apps/desktop/CryptoAPI.swift apps/desktop/NativeFileReader.swift apps/desktop/BacktestWorker.swift apps/desktop/TelegramAlerts.swift apps/desktop/App.swift -o "$APP/Contents/MacOS/CandleDock" -framework AppKit -framework WebKit -framework UserNotifications -framework Security
 mkdir -p "$STAGE/AppIcon.iconset"
 for icon_size in 16 32 128 256 512; do
   sips -z "$icon_size" "$icon_size" apps/playground/public/candledock-icon.png --out "$STAGE/AppIcon.iconset/icon_${icon_size}x${icon_size}.png" >/dev/null
@@ -30,7 +30,8 @@ CACHED_FINGERPRINT="$(cat "$STAGE/python-dist/BacktestWorker/source.fingerprint"
 if [[ ! -x "$STAGE/python-dist/BacktestWorker/BacktestWorker" || "$SOURCE_FINGERPRINT" != "$CACHED_FINGERPRINT" || "${FUNNEST_REBUILD_PYTHON:-0}" == 1 ]]; then
   apps/backtest/build-worker.sh
 else
-  MPLCONFIGDIR="$STAGE/backtest-cache/matplotlib" FUNNEST_BACKTEST_DATA="$STAGE/backtest-cache/user-data" "${FUNNEST_BUILD_PYTHON:-python3}" apps/backtest/worker.py --build-web apps/playground/dist-desktop/backtest
+  MPLCONFIGDIR="$STAGE/backtest-cache/matplotlib" FUNNEST_BACKTEST_DATA="$STAGE/backtest-cache/user-data" "${FUNNEST_BUILD_PYTHON:-python3}" apps/backtest/worker.py --build-web apps/playground/dist-desktop/backtest ko
+  MPLCONFIGDIR="$STAGE/backtest-cache/matplotlib" FUNNEST_BACKTEST_DATA="$STAGE/backtest-cache/user-data" "${FUNNEST_BUILD_PYTHON:-python3}" apps/backtest/worker.py --build-web apps/playground/dist-desktop/backtest-en en
 fi
 rsync -a --delete "$STAGE/python-dist/BacktestWorker/" "$APP/Contents/Resources/Backtest/"
 rsync -a --delete apps/playground/dist-desktop/ "$APP/Contents/Resources/Web/"

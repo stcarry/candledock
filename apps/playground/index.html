@@ -4,38 +4,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>CandleDock · 주식 차트</title>
+    <title data-i18n="docTitle">CandleDock · 주식 차트</title>
     <link rel="icon" type="image/png" href="/candledock-icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <nav class="devbar" aria-label="차트 제어">
+    <nav class="devbar" aria-label="차트 제어" data-i18n-aria="navAria">
       <span class="devbar-title"><img src="/candledock-icon.png" alt="" width="25" height="25" /><span id="app-title">CandleDock</span></span>
-      <select id="market-source" aria-label="시장 선택"><option value="stock">주식</option><option value="binance">Binance 현물</option><option value="binance-perp">Binance 무기한선물</option><option value="hyperliquid">Hyperliquid 무기한</option></select>
-      <button id="extended-hours" aria-pressed="false" disabled>프리·애프터</button>
-      <button id="trade-review-toggle">거래 복기 · CSV</button>
-      <button id="practice-toggle" aria-controls="practice-panel" aria-expanded="false">가상매매</button>
-      <button id="backtest-toggle" aria-controls="practice-panel" aria-expanded="false">백테스트</button>
+      <select id="market-source" aria-label="시장 선택" data-i18n-aria="marketAria"><option value="stock" data-i18n="marketStock">주식</option><option value="binance" data-i18n="marketBinance">Binance 현물</option><option value="binance-perp" data-i18n="marketBinancePerp">Binance 무기한선물</option><option value="hyperliquid" data-i18n="marketHyperliquid">Hyperliquid 무기한</option></select>
+      <button id="extended-hours" aria-pressed="false" disabled data-i18n="extendedHours">프리·애프터</button>
+      <button id="trade-review-toggle" data-i18n="tradeReview">거래 복기 · CSV</button>
+      <button id="practice-toggle" aria-controls="practice-panel" aria-expanded="false" data-i18n="practice">가상매매</button>
+      <button id="backtest-toggle" aria-controls="practice-panel" aria-expanded="false" data-i18n="backtest">백테스트</button>
       <details id="drawing-tools" class="drawing-tools">
-        <summary>차트 도구</summary>
-        <div class="drawing-tools-list" role="group" aria-label="차트 그리기 도구">
-          <button id="stroke-drawing" aria-pressed="false" title="차트에서 0.5초 누른 뒤 한 획을 그리세요. Tab: 다른 도형, Esc: 취소">길게 눌러 그리기</button>
-          <button id="price-lines">가격선 · 라인</button>
+        <summary data-i18n="drawingTools">차트 도구</summary>
+        <div class="drawing-tools-list" role="group" aria-label="차트 그리기 도구" data-i18n-aria="drawingToolsAria">
+          <button id="stroke-drawing" aria-pressed="false" title="차트에서 0.5초 누른 뒤 한 획을 그리세요. Tab: 다른 도형, Esc: 취소" data-i18n-title="strokeTip" data-i18n="stroke">길게 눌러 그리기</button>
+          <button id="price-lines" data-i18n="priceLines">가격선 · 라인</button>
         </div>
       </details>
-      <button id="telegram-alerts" aria-pressed="false">텔레그램 알림</button>
-      <button id="notifications" aria-pressed="false">시스템 알림 켜기</button>
-      <button id="reload">시세 새로고침</button>
-      <button id="direction">상승 빨강</button>
+      <button id="telegram-alerts" aria-pressed="false" data-i18n="telegram">텔레그램 알림</button>
+      <button id="notifications" aria-pressed="false" data-i18n="notificationsOff">시스템 알림 켜기</button>
+      <button id="reload" data-i18n="reload">시세 새로고침</button>
+      <button id="direction" data-i18n="upRed">상승 빨강</button>
       <button id="locale">한국어</button>
       <button id="theme">다크</button>
-      <div id="indicator-favorites" class="indicator-favorites" role="group" aria-label="즐겨찾기 지표" hidden></div>
+      <div id="indicator-favorites" class="indicator-favorites" role="group" aria-label="즐겨찾기 지표" data-i18n-aria="favoritesAria" hidden></div>
     </nav>
-    <div class="feedbar"><span id="feed-status" role="status">주식 시세 연결 중…</span><span id="extended-hours-legend" hidden><span class="session-pre">프리장</span><span class="session-post">애프터장</span></span><span>60초 갱신 · 공급자 지연 시세 · 현재 종목/주기 감시 · 앱이 열려 있을 때</span></div>
+    <div class="feedbar"><span id="feed-status" role="status" data-i18n="feedConnecting">주식 시세 연결 중…</span><span id="extended-hours-legend" hidden><span class="session-pre" data-i18n="preMarket">프리장</span><span class="session-post" data-i18n="afterHours">애프터장</span></span><span data-i18n="feedNote">60초 갱신 · 공급자 지연 시세 · 현재 종목/주기 감시 · 앱이 열려 있을 때</span></div>
     <main id="chart" class="chart"></main>
     <details id="indicator-visibility" class="indicator-visibility">
-      <summary>지표 표시</summary>
-      <div class="indicator-visibility-list" role="group" aria-label="지표 표시 여부">
+      <summary data-i18n="indicatorVisibility">지표 표시</summary>
+      <div class="indicator-visibility-list" role="group" aria-label="지표 표시 여부" data-i18n-aria="indicatorVisibilityAria">
       </div>
     </details>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

@@ -1,5 +1,7 @@
 import {describe,it,expect,vi} from 'vitest';
 import {MarketDatafeed} from './market-datafeed';
+import {setLangForTest} from './i18n';
+setLangForTest('ko');
 describe('legacy engine chart data',()=>{
  it('uses the exact engine input OHLC and never calls a live venue',async()=>{
   const feed=new MarketDatafeed(),live=vi.spyOn(feed.stock,'resolveSymbol');

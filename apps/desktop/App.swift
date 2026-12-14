@@ -65,33 +65,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let bar = NSMenu()
         let applicationItem = NSMenuItem()
         let applicationMenu = NSMenu()
-        applicationMenu.addItem(withTitle:"CandleDock 정보", action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent:"")
+        applicationMenu.addItem(withTitle:tr("CandleDock 정보", "About CandleDock"), action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent:"")
         applicationMenu.addItem(.separator())
-        applicationMenu.addItem(withTitle:"CandleDock 종료", action:#selector(NSApplication.terminate(_:)), keyEquivalent:"q")
+        applicationMenu.addItem(withTitle:tr("CandleDock 종료", "Quit CandleDock"), action:#selector(NSApplication.terminate(_:)), keyEquivalent:"q")
         applicationItem.submenu = applicationMenu
         bar.addItem(applicationItem)
-        let editItem = NSMenuItem(title:"편집", action:nil, keyEquivalent:"")
-        let edit = NSMenu(title:"편집")
-        edit.addItem(withTitle:"실행 취소", action:Selector(("undo:")), keyEquivalent:"z")
-        edit.addItem(withTitle:"잘라내기", action:#selector(NSText.cut(_:)), keyEquivalent:"x")
-        edit.addItem(withTitle:"복사", action:#selector(NSText.copy(_:)), keyEquivalent:"c")
-        edit.addItem(withTitle:"붙여넣기", action:#selector(NSText.paste(_:)), keyEquivalent:"v")
-        edit.addItem(withTitle:"모두 선택", action:#selector(NSText.selectAll(_:)), keyEquivalent:"a")
+        let editItem = NSMenuItem(title:tr("편집", "Edit"), action:nil, keyEquivalent:"")
+        let edit = NSMenu(title:tr("편집", "Edit"))
+        edit.addItem(withTitle:tr("실행 취소", "Undo"), action:Selector(("undo:")), keyEquivalent:"z")
+        edit.addItem(withTitle:tr("잘라내기", "Cut"), action:#selector(NSText.cut(_:)), keyEquivalent:"x")
+        edit.addItem(withTitle:tr("복사", "Copy"), action:#selector(NSText.copy(_:)), keyEquivalent:"c")
+        edit.addItem(withTitle:tr("붙여넣기", "Paste"), action:#selector(NSText.paste(_:)), keyEquivalent:"v")
+        edit.addItem(withTitle:tr("모두 선택", "Select All"), action:#selector(NSText.selectAll(_:)), keyEquivalent:"a")
         editItem.submenu = edit
         bar.addItem(editItem)
-        let viewItem = NSMenuItem(title:"보기", action:nil, keyEquivalent:"")
-        let view = NSMenu(title:"보기")
-        view.addItem(withTitle:"가상매매 전용 창", action:#selector(showPractice), keyEquivalent:"")
-        view.addItem(withTitle:"백테스트 전용 창", action:#selector(showBacktest), keyEquivalent:"b")
-        view.addItem(withTitle:"차트 창", action:#selector(showChart), keyEquivalent:"n")
-        view.addItem(withTitle:"새로고침", action:#selector(reload), keyEquivalent:"r")
+        let viewItem = NSMenuItem(title:tr("보기", "View"), action:nil, keyEquivalent:"")
+        let view = NSMenu(title:tr("보기", "View"))
+        view.addItem(withTitle:tr("가상매매 전용 창", "Paper Trading Window"), action:#selector(showPractice), keyEquivalent:"")
+        view.addItem(withTitle:tr("백테스트 전용 창", "Backtest Window"), action:#selector(showBacktest), keyEquivalent:"b")
+        view.addItem(withTitle:tr("차트 창", "Chart Window"), action:#selector(showChart), keyEquivalent:"n")
+        view.addItem(withTitle:tr("새로고침", "Reload"), action:#selector(reload), keyEquivalent:"r")
         viewItem.submenu = view
         bar.addItem(viewItem)
         NSApplication.shared.mainMenu = bar
     }
 
     private func makeChartView(permission: String) -> WKWebView {
-        guard let root = Bundle.main.resourceURL else { fatalError("앱 리소스를 찾지 못했습니다.") }
+        guard let root = Bundle.main.resourceURL else { fatalError(tr("앱 리소스를 찾지 못했습니다.", "App resources not found.")) }
         resources = root.appendingPathComponent("Web", isDirectory:true)
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = testing ? .nonPersistent() : .default()
@@ -140,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:1440,height:900)
         let frame = NSRect(x:0,y:0,width:min(1460,screen.width-40),height:min(1000,screen.height-50))
         let child = NSWindow(contentRect:frame,styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
-        child.title = "CandleDock · 가상매매"
+        child.title = tr("CandleDock · 가상매매", "CandleDock · Paper Trading")
         child.minSize = NSSize(width:820,height:620)
         child.isReleasedWhenClosed = false
         child.delegate = self
@@ -180,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let screen=NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:1400,height:950)
         let frame=NSRect(x:0,y:0,width:min(1360,screen.width-40),height:min(960,screen.height-50))
         let child=NSWindow(contentRect:frame,styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
-        child.title="CandleDock · 백테스트";child.minSize=NSSize(width:900,height:650)
+        child.title=tr("CandleDock · 백테스트", "CandleDock · Backtest");child.minSize=NSSize(width:900,height:650)
         child.isReleasedWhenClosed=false;child.contentView=view;child.center();child.makeKeyAndOrderFront(nil)
         backtestWindow=child;backtestView=view
         view.loadFileURL(resources.appendingPathComponent("backtest/general.html"),allowingReadAccessTo:resources)
@@ -203,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
               message.frameInfo.request.url?.path.hasPrefix(resources.path + "/") == true,
               let body = message.body as? [String:Any], let action = body["action"] as? String else {
-            replyHandler(nil,"앱 내부 요청만 허용됩니다.")
+            replyHandler(nil,tr("앱 내부 요청만 허용됩니다.", "Only in-app requests are allowed."))
             return
         }
         Task {
@@ -326,7 +326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                     let identifier = body["tag"] as? String ?? UUID().uuidString
                     try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:identifier, content:content, trigger:nil))
                     replyHandler(true,nil)
-                default: replyHandler(nil,"지원하지 않는 앱 요청입니다.")
+                default: replyHandler(nil,tr("지원하지 않는 앱 요청입니다.", "Unsupported app request."))
                 }
             } catch {
                 if action == "market" { replyHandler(["status":502,"body":["error":error.localizedDescription]],nil) }

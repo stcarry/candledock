@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import numpy as np
 import pandas as pd
+from i18n import tr
 
 
 # ────────────────────────────────────────────
@@ -98,7 +99,7 @@ def summarize(
 
     period_str = (
         f"{start_dt.strftime('%Y-%m-%d')} ~ {end_dt.strftime('%Y-%m-%d')}"
-        f" ({yrs:.1f}년)"
+        + tr(f" ({yrs:.1f}년)", f" ({yrs:.1f} yrs)")
     )
 
     def _sr(v, ndigits=None):
@@ -126,7 +127,7 @@ def fmt_currency(value: float, currency: str) -> str:
     """예: 10500000 KRW → '10,500,000원' / 105000 USD → '$105,000'"""
     v = int(round(value))
     if currency == "KRW":
-        return f"{v:,}원"
+        return tr(f"{v:,}원", f"\u20a9{v:,}")
     return f"${v:,.0f}"
 
 

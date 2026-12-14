@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="{{ get_lang() }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}백테스트{% endblock %} — Backtest</title>
+  <title>{% block title %}{{ tr('백테스트','Backtest') }}{% endblock %} — Backtest</title>
   <link rel="stylesheet" href="/static/css/toss.css?v=16" />
 
   <!-- Flatpickr (날짜 선택 & 직접 타이핑 개선) -->
@@ -35,14 +35,14 @@
 
       <!-- 실시간 대시보드 -->
       <div class="nav-section">
-        <div class="nav-section-label">실시간 현황</div>
+        <div class="nav-section-label">{{ tr('실시간 현황','Live Status') }}</div>
         <a href="/dashboard"
            class="nav-item {% if current_page == 'dashboard' %}active{% endif %}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
             <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
           </svg>
-          전략 대시보드
+          {{ tr('전략 대시보드','Strategy Dashboard') }}
         </a>
       </div>
 
@@ -50,7 +50,7 @@
 
       <!-- 단일 백테스트 -->
       <div class="nav-section">
-        <div class="nav-section-label">단일 백테스트</div>
+        <div class="nav-section-label">{{ tr('단일 백테스트','Single Backtest') }}</div>
 
         <!-- 일반 전략 (그룹) -->
         <div class="nav-group {% if current_page == 'general' %}open{% endif %}" id="nav-general">
@@ -59,7 +59,7 @@
               <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/>
               <line x1="12" y1="17" x2="12" y2="21"/>
             </svg>
-            일반 전략
+            {{ tr('일반 전략','General Strategies') }}
             <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="m6 9 6 6 6-6"/>
             </svg>
@@ -71,14 +71,14 @@
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
                 <line x1="12" y1="16" x2="12.01" y2="16"/>
               </svg>
-              거치식 (Buy &amp; Hold)
+              {{ tr('거치식 (Buy & Hold)','Lump-sum (Buy & Hold)') }}
             </a>
             <a href="/general?type=accumulate"
                class="nav-item nav-item-sub {% if current_page == 'general' and active_strategy == 'accumulate' %}active{% endif %}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
               </svg>
-              적립식 (Accumulate)
+              {{ tr('적립식 (Accumulate)','Recurring / DCA (Accumulate)') }}
             </a>
           </div>
         </div>
@@ -90,7 +90,7 @@
             <svg class="icon-main" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
-            스페셜 전략
+            {{ tr('스페셜 전략','Special Strategies') }}
             <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="m6 9 6 6 6-6"/>
             </svg>
@@ -114,14 +114,14 @@
 
       <!-- 전략 비교 -->
       <div class="nav-section">
-        <div class="nav-section-label">비교 분석</div>
+        <div class="nav-section-label">{{ tr('비교 분석','Compare') }}</div>
         <a href="/compare"
            class="nav-item {% if current_page == 'compare' %}active{% endif %}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
             <line x1="6" y1="20" x2="6" y2="14"/>
           </svg>
-          전략 비교 백테스트
+          {{ tr('전략 비교 백테스트','Strategy Comparison Backtest') }}
         </a>
       </div>
 
@@ -129,7 +129,7 @@
 
       <!-- 나의 포트폴리오 -->
       <div class="nav-section">
-        <div class="nav-section-label">개인 설정</div>
+        <div class="nav-section-label">{{ tr('개인 설정','Personal') }}</div>
         <a href="/portfolios"
            class="nav-item {% if current_page == 'portfolios' %}active{% endif %}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -137,7 +137,7 @@
             <polyline points="17 21 17 13 7 13 7 21"/>
             <polyline points="7 3 7 8 15 8"/>
           </svg>
-          나의 포트폴리오
+          {{ tr('나의 포트폴리오','My Portfolios') }}
         </a>
       </div>
 
@@ -145,7 +145,7 @@
 
     <!-- ═══════ 다크모드 토글 ═══════ -->
     <div class="sidebar-theme-toggle">
-      <button class="theme-btn" id="theme-light" onclick="setTheme('light')" title="라이트 모드">
+      <button class="theme-btn" id="theme-light" onclick="setTheme('light')" title="{{ tr('라이트 모드','Light mode') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="5"/>
           <line x1="12" y1="1" x2="12" y2="3"/>
@@ -159,7 +159,7 @@
         </svg>
         <span>Light</span>
       </button>
-      <button class="theme-btn" id="theme-dark" onclick="setTheme('dark')" title="다크 모드">
+      <button class="theme-btn" id="theme-dark" onclick="setTheme('dark')" title="{{ tr('다크 모드','Dark mode') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
@@ -180,15 +180,15 @@
 <div id="modal-container" class="modal-overlay" onclick="if(event.target===this) closeModal()">
   <div class="modal-card">
     <div class="modal-header">
-      <h3 class="modal-title">포트폴리오 저장</h3>
+      <h3 class="modal-title">{{ tr('포트폴리오 저장','Save Portfolio') }}</h3>
     </div>
     <div class="modal-body">
-      <label class="form-label" style="margin-bottom:var(--sp-2)">포트폴리오 이름을 입력해주세요</label>
-      <input type="text" id="modal-input" class="input" placeholder="나의 포트폴리오">
+      <label class="form-label" style="margin-bottom:var(--sp-2)">{{ tr('포트폴리오 이름을 입력해주세요','Enter a portfolio name') }}</label>
+      <input type="text" id="modal-input" class="input" placeholder="{{ tr('나의 포트폴리오','My Portfolio') }}">
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" onclick="closeModal()">취소</button>
-      <button type="button" class="btn btn-primary" id="modal-confirm-btn">저장하기</button>
+      <button type="button" class="btn btn-secondary" onclick="closeModal()">{{ tr('취소','Cancel') }}</button>
+      <button type="button" class="btn btn-primary" id="modal-confirm-btn">{{ tr('저장하기','Save') }}</button>
     </div>
   </div>
 </div>
@@ -197,14 +197,14 @@
 <div id="confirm-modal-container" class="modal-overlay" onclick="if(event.target===this) closeConfirmModal()">
   <div class="modal-card">
     <div class="modal-header">
-      <h3 class="modal-title" id="confirm-modal-title">확인</h3>
+      <h3 class="modal-title" id="confirm-modal-title">{{ tr('확인','Confirm') }}</h3>
     </div>
     <div class="modal-body">
       <p id="confirm-modal-message" style="color:var(--c-text-body); line-height:1.6;"></p>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" onclick="closeConfirmModal()">취소</button>
-      <button type="button" class="btn btn-danger" id="confirm-modal-btn">확인</button>
+      <button type="button" class="btn btn-secondary" onclick="closeConfirmModal()">{{ tr('취소','Cancel') }}</button>
+      <button type="button" class="btn btn-danger" id="confirm-modal-btn">{{ tr('확인','Confirm') }}</button>
     </div>
   </div>
 </div>
@@ -215,7 +215,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     // 모든 date 타입 인풋에 flatpickr 적용 (모바일은 네이티브, 데스크탑은 flatpickr)
     flatpickr('input[type="date"]', {
-      locale: "ko",
+      locale: {{ ('ko' if get_lang() == 'ko' else 'default')|tojson }},
       allowInput: true, // 직접 타이핑 허용!
       dateFormat: "Y-m-d",
       disableMobile: false
@@ -223,6 +223,11 @@
   });
 </script>
 
+<script>
+  // Browser-side counterpart of the server's tr(): window.tr('한글', 'English') follows <html lang>.
+  window.UI_LANG = {{ get_lang()|tojson }};
+  window.tr = function (ko, en) { return window.UI_LANG === 'en' && en != null ? en : ko; };
+</script>
 <script src="/static/js/main.js?v=17"></script>
 {% block scripts %}{% endblock %}
 </body>

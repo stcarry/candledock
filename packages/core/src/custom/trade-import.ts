@@ -98,7 +98,7 @@ function nonnegative(value: unknown, row: Row, field: string): number {
 
 function sideValue(value: unknown): VisualFill['side'] | undefined {
   const text = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  if (['buy', 'b', '매수', '초기매수', '적립매수', '추가매수', '분할매수', '재매수'].includes(text)) return 'buy';
+  if (['buy', 'b', '매수', '초기매수', '적립매수', '추가매수', '분할매수', '재매수', 'initial buy', 'recurring buy', 'add buy', 'scaled buy', 're-buy'].includes(text)) return 'buy';
   if (['sell', 's', '매도', '전량매도', '분할매도', '부분매도'].includes(text)) return 'sell';
   return undefined;
 }

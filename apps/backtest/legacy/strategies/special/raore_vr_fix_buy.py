@@ -13,98 +13,31 @@ import math
 import pandas as pd
 from data.fetcher import fetch
 from utils.metrics import summarize, compute_running_metrics
+from i18n import tr
+from .._meta import lazy_strategy_attrs, no_data_error, start_adjusted_notice
+from ._vr_common import vr_params
 
 logger = logging.getLogger(__name__)
 
-STRATEGY_TITLE = "라오어 VR (정석 고정 그리드)"
-STRATEGY_DESCRIPTION = (
-    "매 사이클 시작일에 설정한 매수/매도 그리드 가격을 2주(10거래일) 동안 고정하여 유지하는 전통적인 정석 방식입니다. "
-    "주문이 체결되면 해당 가격대의 주문은 다음 사이클이 올 때까지 보류(비활성화)됩니다."
-)
+def strategy_title() -> str:
+    return tr('라오어 VR (정석 고정 그리드)', 'Laoer VR (Classic Fixed Grid)')
 
-STRATEGY_PARAMS = [
-    {
-        "name": "initial_capital",
-        "label": "초기 투자금 (예수금)",
-        "type": "number",
-        "default": 10000,
-        "required": True,
-        "hint": "초기 Pool 금액 (예수금)",
-        "min": 1,
-        "step": 1,
-    },
-    {
-        "name": "vr_mode",
-        "label": "운용 모드",
-        "type": "select",
-        "default": "accumulate",
-        "required": True,
-        "hint": "모드 선택 시 아래 G값·풀 비율·사이클 금액이 자동으로 채워집니다 (직접 수정 가능)",
-        "options": [
-            {"value": "accumulate", "label": "적립식 — 매 사이클 추가 납입"},
-            {"value": "lump_sum",   "label": "거치식 — 추가 납입 없음"},
-            {"value": "withdraw",   "label": "인출식 — 매 사이클 인출"},
-        ],
-        "mode_defaults": {
-            "accumulate": {"g": 10, "pool_usage_ratio": 75, "cycle_amount": 200},
-            "lump_sum":   {"g": 10, "pool_usage_ratio": 50, "cycle_amount": 0},
-            "withdraw":   {"g": 20, "pool_usage_ratio": 25, "cycle_amount": -100},
-        },
-    },
-    {
-        "name": "g",
-        "label": "G값 (분할 계수)",
-        "type": "number",
-        "default": 10,
-        "required": False,
-        "hint": "V를 G등분하여 Pool 재조정 속도 결정",
-        "min": 1,
-        "max": 100,
-        "step": 1,
-    },
-    {
-        "name": "pool_usage_ratio",
-        "label": "풀 사용 비율 (%)",
-        "type": "number",
-        "default": 75,
-        "required": False,
-        "hint": "사이클당 매수에 쓸 Pool의 최대 비율",
-        "min": 1,
-        "max": 100,
-        "step": 1,
-    },
-    {
-        "name": "cycle_amount",
-        "label": "사이클당 적립/인출 금액",
-        "type": "number",
-        "default": 200,
-        "required": False,
-        "hint": "사이클마다 Pool에 추가할 금액 (인출식은 자동으로 음수 처리됨)",
-        "step": 1,
-    },
-    {
-        "name": "band_ratio",
-        "label": "밴드 비율 (%)",
-        "type": "number",
-        "default": 15,
-        "required": False,
-        "hint": "V 기준 ±N% 범위에서 매수/매도망 생성 (기본: 15%)",
-        "min": 1,
-        "max": 50,
-        "step": 0.5,
-    },
-    {
-        "name": "cycle_days",
-        "label": "사이클 기간 (거래일)",
-        "type": "number",
-        "default": 10,
-        "required": False,
-        "hint": "1 사이클 = N 거래일 (기본: 10거래일)",
-        "min": 1,
-        "max": 100,
-        "step": 1,
-    },
-]
+
+def strategy_description() -> str:
+    return tr(
+        "매 사이클 시작일에 설정한 매수/매도 그리드 가격을 2주(10거래일) 동안 고정하여 유지하는 전통적인 정석 방식입니다. "
+        "주문이 체결되면 해당 가격대의 주문은 다음 사이클이 올 때까지 보류(비활성화)됩니다.",
+        "The classic approach: the buy/sell grid prices set on the first day of each cycle stay fixed for two weeks (10 trading days). "
+        "Once an order fills, the order at that price level is put on hold (deactivated) until the next cycle begins.",
+    )
+
+
+def strategy_params() -> list:
+    return vr_params()
+
+
+# STRATEGY_TITLE / STRATEGY_DESCRIPTION / STRATEGY_PARAMS 는 호출 시점의 언어로 계산된다 (strategies/_meta.py 참고).
+__getattr__ = lazy_strategy_attrs(globals())
 
 
 # ── 핵심 계산 함수 (정적 버전 그대로 활용) ───────────────────
@@ -164,7 +97,7 @@ def run(params: dict) -> dict:
 
     df = fetch(ticker, start, end, "open")
     if df.empty:
-        raise ValueError(f"데이터 없음: {ticker}")
+        raise ValueError(no_data_error(ticker))
 
     # ── 기간 자동 조정 로직 ──────────────────────
     requested_start = pd.Timestamp(start)
@@ -172,8 +105,7 @@ def run(params: dict) -> dict:
 
     notices = []
     if actual_start > requested_start:
-        notice_msg = f"종목({ticker})이 요청하신 시작일({start})에 존재하지 않아, " \
-                     f"백테스트 시작일을 {actual_start.strftime('%Y-%m-%d')}로 자동 조정했습니다."
+        notice_msg = start_adjusted_notice(ticker, start, actual_start.strftime('%Y-%m-%d'))
         notices.append(notice_msg)
         df = df[df.index >= actual_start]
 

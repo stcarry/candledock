@@ -5,6 +5,7 @@ import requests
 import pandas as pd
 from datetime import datetime
 import time
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ def fetch(ticker: str, start: str, end: str, price_basis: str = "open") -> pd.Da
         end_ts = int(end_dt.timestamp() * 1000)
     except ValueError as e:
         logger.error(f"Date conversion error for {ticker}: {e}")
-        raise ValueError(f"잘못된 날짜 형식입니다: {e}")
+        raise ValueError(tr(f"잘못된 날짜 형식입니다: {e}", f"Invalid date format: {e}"))
 
     payload = {
         "type": "candleSnapshot",
@@ -44,12 +45,12 @@ def fetch(ticker: str, start: str, end: str, price_basis: str = "open") -> pd.Da
         data = res.json()
     except requests.exceptions.HTTPError as e:
         if res.status_code == 500:
-            raise ValueError(f"지원하지 않는 코인이거나 잘못된 심볼입니다 ({coin}).")
+            raise ValueError(tr(f"지원하지 않는 코인이거나 잘못된 심볼입니다 ({coin}).", f"Unsupported coin or invalid symbol ({coin})."))
         else:
-            raise ValueError(f"Hyperliquid API 통신 오류 ({res.status_code})")
+            raise ValueError(tr(f"Hyperliquid API 통신 오류 ({res.status_code})", f"Hyperliquid API communication error ({res.status_code})"))
     except Exception as e:
         logger.error(f"Hyperliquid API error for {coin}: {e}")
-        raise ValueError(f"Hyperliquid API 조회 실패 ({coin}): {e}")
+        raise ValueError(tr(f"Hyperliquid API 조회 실패 ({coin}): {e}", f"Hyperliquid API request failed ({coin}): {e}"))
 
     if not data or not isinstance(data, list):
         df = pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])

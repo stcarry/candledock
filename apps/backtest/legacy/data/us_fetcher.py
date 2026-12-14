@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 import yfinance as yf
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,8 @@ def fetch(
     df = t.history(start=fetch_start, end=end_str, auto_adjust=True)
 
     if df.empty:
-        raise ValueError(f"데이터 없음: {ticker} ({start_str} ~ {end_str})")
+        raise ValueError(tr(f"데이터 없음: {ticker} ({start_str} ~ {end_str})",
+                            f"No data: {ticker} ({start_str} ~ {end_str})"))
 
     df.index = pd.to_datetime(df.index).tz_localize(None)
     df.index.name = "Date"

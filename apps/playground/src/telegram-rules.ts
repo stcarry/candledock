@@ -1,5 +1,24 @@
 import {closedBars, macdHistogram} from '@funnest/charts';
 import type {Snapshot} from './datafeeds/yahoo';
+import {createT} from './i18n';
+
+// Alert labels end up in Telegram messages and the in-app list, so they follow the app language.
+const t = createT({
+  ko: {
+    priceReached: '가격 도달 {price}',
+    closeUp: '종가 {price} 상향 돌파',
+    closeDown: '종가 {price} 하향 돌파',
+    modeClose: '봉 마감',
+    modeLive: '봉 진행 중',
+  },
+  en: {
+    priceReached: 'Price reached {price}',
+    closeUp: 'Close broke above {price}',
+    closeDown: 'Close broke below {price}',
+    modeClose: 'Candle close',
+    modeLive: 'Candle in progress',
+  },
+});
 
 interface RuleBase {
   id: string;
@@ -43,8 +62,8 @@ export function evaluateAlert(rule:Rule, previous:Snapshot|undefined, current:Sn
       const up = contains && (same ? last.high < rule.price : bar.open <= rule.price);
       const down = contains && (same ? last.low > rule.price : bar.open >= rule.price);
       const crossed = contains && same ? cross(last.close,bar.close,rule.price) : undefined;
-      if (up || crossed==='up') add('up',bar.time,rule.price,`가격 도달 ${rule.price}`);
-      if ((down || crossed==='down') && !(up && down && rule.direction==='both')) add('down',bar.time,rule.price,`가격 도달 ${rule.price}`);
+      if (up || crossed==='up') add('up',bar.time,rule.price,t('priceReached',{price:rule.price}));
+      if ((down || crossed==='down') && !(up && down && rule.direction==='both')) add('down',bar.time,rule.price,t('priceReached',{price:rule.price}));
       last = bar;
     }
     return events;
@@ -57,7 +76,7 @@ export function evaluateAlert(rule:Rule, previous:Snapshot|undefined, current:Sn
       const bar=bars[i]!;
       if (bar.time <= lastTime) continue;
       const direction=cross(bars[i-1]!.close,bar.close,rule.price);
-      add(direction,bar.time,bar.close,`종가 ${rule.price} ${direction==='up'?'상향':'하향'} 돌파`);
+      add(direction,bar.time,bar.close,t(direction==='up'?'closeUp':'closeDown',{price:rule.price}));
     }
     return events;
   }
@@ -68,7 +87,7 @@ export function evaluateAlert(rule:Rule, previous:Snapshot|undefined, current:Sn
     if (bar.time<lastTime || (rule.mode==='close' && bar.time===lastTime)) continue;
     const direction=macdCross(hist,i);
     if (bar.time===lastTime && oldHist && direction===macdCross(oldHist,prior.length-1)) continue;
-    add(direction,bar.time,bar.close,`MACD ${rule.fast}/${rule.slow}/${rule.signal} · ${direction==='up'?'BUY / LONG (MacdLE)':'SELL / SHORT (MacdSE)'} · ${rule.mode==='close'?'봉 마감':'봉 진행 중'}`);
+    add(direction,bar.time,bar.close,`MACD ${rule.fast}/${rule.slow}/${rule.signal} · ${direction==='up'?'BUY / LONG (MacdLE)':'SELL / SHORT (MacdSE)'} · ${t(rule.mode==='close'?'modeClose':'modeLive')}`);
   }
   return events;
 }

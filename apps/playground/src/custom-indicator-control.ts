@@ -1,5 +1,13 @@
 import type {Chart,IndicatorConfig} from '@funnest/charts';
 import {compileIndicatorFormula,formulaIndicators} from './indicator-formula';
+import {createT} from './i18n';
+
+const t=createT({
+  ko:{add:'수식 지표 추가',heading:'수식 지표',name:'지표 이름',pane:'표시 위치',paneMain:'가격 차트',paneSeparate:'아래 패널',code:'지표 코드',example:'예시',
+    remove:'삭제',cancel:'취소',save:'저장',edit:'편집',errName:'지표 이름을 입력해주세요.'},
+  en:{add:'Add formula indicator',heading:'Formula indicator',name:'Indicator name',pane:'Display',paneMain:'Price chart',paneSeparate:'Lower pane',code:'Indicator code',example:'Example',
+    remove:'Delete',cancel:'Cancel',save:'Save',edit:'Edit',errName:'Enter an indicator name.'},
+});
 
 export function mountCustomIndicators(chart:Chart,menu:HTMLDetailsElement) {
   const toolbar=document.createElement('div');
@@ -8,7 +16,7 @@ export function mountCustomIndicators(chart:Chart,menu:HTMLDetailsElement) {
   const add=document.createElement('button');
   add.type='button';
   add.className='indicator-toggle custom-indicator-add';
-  add.textContent='수식 지표 추가';
+  add.textContent=t('add');
   toolbar.append(list,add);
   menu.querySelector('.indicator-visibility-list')!.append(toolbar);
 
@@ -16,17 +24,17 @@ export function mountCustomIndicators(chart:Chart,menu:HTMLDetailsElement) {
   dialog.className='price-dialog custom-indicator-dialog';
   dialog.setAttribute('aria-labelledby','custom-indicator-heading');
   dialog.innerHTML=`<form>
-    <h2 id="custom-indicator-heading">수식 지표</h2>
-    <label>지표 이름<input name="name" type="text" maxlength="40" required /></label>
-    <label>표시 위치<select name="pane"><option value="price">가격 차트</option><option value="separate">아래 패널</option></select></label>
-    <label>지표 코드<textarea name="formula" maxlength="512" rows="4" spellcheck="false" required></textarea></label>
+    <h2 id="custom-indicator-heading">${t('heading')}</h2>
+    <label>${t('name')}<input name="name" type="text" maxlength="40" required /></label>
+    <label>${t('pane')}<select name="pane"><option value="price">${t('paneMain')}</option><option value="separate">${t('paneSeparate')}</option></select></label>
+    <label>${t('code')}<textarea name="formula" maxlength="512" rows="4" spellcheck="false" required></textarea></label>
     <p class="practice-note">open, high, low, close, volume · sma, ema, rsi, lag · + − × ÷</p>
-    <p class="practice-note">예시 <code>ema(close, 12) - ema(close, 26)</code></p>
+    <p class="practice-note">${t('example')} <code>ema(close, 12) - ema(close, 26)</code></p>
     <p class="custom-indicator-error" role="status"></p>
     <footer>
-      <button type="button" data-remove>삭제</button>
-      <button type="button" data-close>취소</button>
-      <button type="submit">저장</button>
+      <button type="button" data-remove>${t('remove')}</button>
+      <button type="button" data-close>${t('cancel')}</button>
+      <button type="submit">${t('save')}</button>
     </footer>
   </form>`;
   document.body.append(dialog);
@@ -59,7 +67,7 @@ export function mountCustomIndicators(chart:Chart,menu:HTMLDetailsElement) {
     event.preventDefault();
     const script=formula.value.trim(),title=name.value.trim();
     try{
-      if(!title)throw Error('지표 이름을 입력해주세요.');
+      if(!title)throw Error(t('errName'));
       compileIndicatorFormula(script);
       const type=formulaIndicators[pane.value==='price'?0:1]!.type;
       const params={name:title,formula:script};
@@ -84,8 +92,8 @@ export function mountCustomIndicators(chart:Chart,menu:HTMLDetailsElement) {
       toggle.onclick=()=>chart.updateIndicator(config.id,{visible:config.visible===false});
       edit.type='button';
       edit.className='custom-indicator-edit';
-      edit.textContent='편집';
-      edit.setAttribute('aria-label',`${toggle.textContent} 편집`);
+      edit.textContent=t('edit');
+      edit.setAttribute('aria-label',`${toggle.textContent} ${t('edit')}`);
       edit.onclick=()=>open(config);
       row.append(toggle,edit);
       return row;

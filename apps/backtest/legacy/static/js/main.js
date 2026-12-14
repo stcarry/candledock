@@ -71,8 +71,8 @@ function switchStrategy(type) {
   }
 
   // 모드별 금액 컬럼 라벨 + 플레이스홀더 변경
-  const labelText       = type === 'buyhold' ? '매입금액'       : '1회차 적립금액';
-  const placeholderText = type === 'buyhold' ? '예: 5,000,000' : '예: 300,000';
+  const labelText       = type === 'buyhold' ? tr('매입금액', 'Purchase amount') : tr('1회차 적립금액', 'First-round recurring amount');
+  const placeholderText = type === 'buyhold' ? tr('예: 5,000,000', 'e.g. 5,000,000') : tr('예: 300,000', 'e.g. 300,000');
   const amountLabel = document.getElementById('amount-col-label');
   if (amountLabel) amountLabel.textContent = labelText;
   document.querySelectorAll('input[name="amounts[]"]').forEach(el => {
@@ -96,7 +96,7 @@ function addTicker() {
   if (!list) return;
 
   const idx = tickerCount++;
-  const amountPlaceholder = currentStrategy === 'buyhold' ? '예: 5,000,000' : '예: 300,000';
+  const amountPlaceholder = currentStrategy === 'buyhold' ? tr('예: 5,000,000', 'e.g. 5,000,000') : tr('예: 300,000', 'e.g. 300,000');
 
   const row = document.createElement('div');
   row.className = 'ticker-row';
@@ -104,9 +104,9 @@ function addTicker() {
   row.innerHTML = `
     <div class="form-group" style="flex:2; margin-bottom:0;">
       <input class="input" type="text" name="tickers[]"
-             placeholder="예: TSLA, 035420" autocomplete="off" data-index="${idx}" />
+             placeholder="${tr('예: TSLA, 035420', 'e.g. TSLA, 035420')}" autocomplete="off" data-index="${idx}" />
       <label style="font-size: 11px; display:flex; align-items:center; gap:4px; margin-top:6px; color:var(--c-text-muted);">
-        <input type="checkbox" class="is-crypto-checkbox"> 코인 (Hyperliquid)
+        <input type="checkbox" class="is-crypto-checkbox"> ${tr('코인 (Hyperliquid)', 'Crypto (Hyperliquid)')}
       </label>
     </div>
     <div class="form-group amount-input-wrap" style="flex:1; margin-bottom:0;">
@@ -114,7 +114,7 @@ function addTicker() {
              placeholder="${amountPlaceholder}" min="0" step="1" data-index="${idx}" />
     </div>
     <button type="button" class="btn-icon remove-ticker" data-index="${idx}"
-            onclick="removeTicker(${idx})" title="티커 삭제">
+            onclick="removeTicker(${idx})" title="${tr('티커 삭제', 'Remove ticker')}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10"/>
         <line x1="15" y1="9" x2="9" y2="15"/>
@@ -243,13 +243,13 @@ if (form) {
     payload.amounts = filtered.map(({ a }) => a);
 
     if (payload.tickers.length === 0) {
-      alert('티커를 입력해주세요');
+      alert(tr('티커를 입력해주세요', 'Please enter a ticker'));
       setLoading(runBtn, false);
       return;
     }
 
     if (payload.amounts.every(a => !a)) {
-      const msg = currentStrategy === 'buyhold' ? '매입금액을 입력해주세요' : '1회차 적립금액을 입력해주세요';
+      const msg = currentStrategy === 'buyhold' ? tr('매입금액을 입력해주세요', 'Please enter a purchase amount') : tr('1회차 적립금액을 입력해주세요', 'Please enter the first-round recurring amount');
       alert(msg);
       setLoading(runBtn, false);
       return;
@@ -281,7 +281,7 @@ if (form) {
             noticeDiv.style.background = 'var(--c-primary-light)';
             noticeDiv.style.color = 'var(--c-primary)';
             noticeDiv.style.border = '1px solid var(--c-primary)';
-            noticeDiv.innerHTML = `<strong>안내:</strong> ${msg}`;
+            noticeDiv.innerHTML = `<strong>${tr('안내:', 'Note:')}</strong> ${msg}`;
 
             const metricsGrid = document.getElementById('metrics-grid');
             if (metricsGrid) {
@@ -295,7 +295,7 @@ if (form) {
       }
     } catch (err) {
       console.error(err);
-      showError('서버와 통신 중 오류가 발생했습니다.');
+      showError(tr('서버와 통신 중 오류가 발생했습니다.', 'An error occurred while communicating with the server.'));
     } finally {
       setLoading(runBtn, false);
     }
@@ -345,7 +345,7 @@ function initComparePage() {
         resultSection && resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     } catch (err) {
-      showCompareError(err.message || '비교 백테스트 요청을 구성할 수 없습니다.');
+      showCompareError(err.message || tr('비교 백테스트 요청을 구성할 수 없습니다.', 'Unable to build the comparison backtest request.'));
     } finally {
       setLoading(runBtn, false);
     }
@@ -363,10 +363,10 @@ function addCompareBlock(defaultType = 'buyhold') {
   block.innerHTML = `
     <div class="compare-block-header">
       <div>
-        <div class="compare-block-title">비교 대상 ${blockId + 1}</div>
-        <div class="text-caption compare-block-summary">전략과 투자 대상을 입력하세요</div>
+        <div class="compare-block-title">${tr('비교 대상', 'Comparison')} ${blockId + 1}</div>
+        <div class="text-caption compare-block-summary">${tr('전략과 투자 대상을 입력하세요', 'Enter a strategy and the assets to invest in')}</div>
       </div>
-      <button type="button" class="btn-icon" onclick="removeCompareBlock(${blockId})" title="비교 대상 삭제">
+      <button type="button" class="btn-icon" onclick="removeCompareBlock(${blockId})" title="${tr('비교 대상 삭제', 'Remove comparison')}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
         </svg>
@@ -375,10 +375,10 @@ function addCompareBlock(defaultType = 'buyhold') {
 
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">전략 선택</label>
+        <label class="form-label">${tr('전략 선택', 'Select strategy')}</label>
         <select class="select compare-strategy-select">
-          <option value="buyhold">거치식 (Buy & Hold)</option>
-          <option value="accumulate">적립식 (Accumulate)</option>
+          <option value="buyhold">${tr('거치식 (Buy & Hold)', 'Lump-sum (Buy & Hold)')}</option>
+          <option value="accumulate">${tr('적립식 (Accumulate)', 'Recurring (DCA)')}</option>
           ${specialStrategies.map(s => `<option value="special_${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join('')}
         </select>
       </div>
@@ -397,7 +397,7 @@ function addCompareBlock(defaultType = 'buyhold') {
 function removeCompareBlock(blockId) {
   const blocks = document.querySelectorAll('.compare-block');
   if (blocks.length <= 2) {
-    alert('비교 대상은 최소 2개가 필요합니다.');
+    alert(tr('비교 대상은 최소 2개가 필요합니다.', 'At least 2 comparison items are required.'));
     return;
   }
   const block = document.querySelector(`.compare-block[data-block-id="${blockId}"]`);
@@ -410,13 +410,13 @@ function renderCompareBlockFields(block) {
   const isAccumulate = type === 'accumulate';
   const isSpecial = type.startsWith('special_');
   const special = isSpecial ? specialStrategies.find(s => `special_${s.id}` === type) : null;
-  const amountLabel = isAccumulate ? '1회차 적립금액' : '매입금액';
-  const amountPlaceholder = isAccumulate ? '예: 300000' : '예: 5000000';
+  const amountLabel = isAccumulate ? tr('1회차 적립금액', 'First-round recurring amount') : tr('매입금액', 'Purchase amount');
+  const amountPlaceholder = isAccumulate ? tr('예: 300000', 'e.g. 300000') : tr('예: 5000000', 'e.g. 5000000');
 
   wrap.innerHTML = `
     <div class="form-section">
       <div class="ticker-header">
-        <div class="form-label" style="flex:2; margin-bottom:0;">주식 티커</div>
+        <div class="form-label" style="flex:2; margin-bottom:0;">${tr('주식 티커', 'Stock ticker')}</div>
         ${isSpecial ? '' : `<div class="form-label" style="flex:1; margin-bottom:0;">${amountLabel}</div>`}
         <div style="width:32px; flex-shrink:0;"></div>
       </div>
@@ -427,7 +427,7 @@ function renderCompareBlockFields(block) {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
-        티커 추가${isSpecial ? ' (같은 파라미터로 포트폴리오)' : ' (포트폴리오)'}
+        ${tr('티커 추가', 'Add ticker')}${isSpecial ? tr(' (같은 파라미터로 포트폴리오)', ' (portfolio with the same parameters)') : tr(' (포트폴리오)', ' (portfolio)')}
       </button>
     </div>
     ${isAccumulate ? renderAccumulateFields() : ''}
@@ -442,13 +442,13 @@ function renderCompareTickerRow(blockId, rowId, amountPlaceholder, isSpecial) {
   return `
     <div class="ticker-row compare-ticker-row" data-row-id="${rowId}">
       <div class="form-group" style="flex:2; margin-bottom:0;">
-        <input class="input compare-ticker" type="text" placeholder="예: AAPL, TQQQ, 005930" autocomplete="off" required />
+        <input class="input compare-ticker" type="text" placeholder="${tr('예: AAPL, TQQQ, 005930', 'e.g. AAPL, TQQQ, 005930')}" autocomplete="off" required />
       </div>
       ${isSpecial ? '' : `
       <div class="form-group" style="flex:1; margin-bottom:0;">
         <input class="input num compare-amount" type="number" placeholder="${amountPlaceholder}" min="0" step="1" required />
       </div>`}
-      <button type="button" class="btn-icon compare-remove-ticker" onclick="removeCompareTicker(${blockId}, ${rowId})" title="티커 삭제">
+      <button type="button" class="btn-icon compare-remove-ticker" onclick="removeCompareTicker(${blockId}, ${rowId})" title="${tr('티커 삭제', 'Remove ticker')}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
         </svg>
@@ -462,7 +462,7 @@ function addCompareTicker(blockId) {
   if (!block) return;
   const type = block.querySelector('.compare-strategy-select').value;
   const isSpecial = type.startsWith('special_');
-  const amountPlaceholder = type === 'accumulate' ? '예: 300000' : '예: 5000000';
+  const amountPlaceholder = type === 'accumulate' ? tr('예: 300000', 'e.g. 300000') : tr('예: 5000000', 'e.g. 5000000');
   const list = block.querySelector('.compare-ticker-list');
   const rowId = Date.now();
   list.insertAdjacentHTML('beforeend', renderCompareTickerRow(blockId, rowId, amountPlaceholder, isSpecial));
@@ -490,16 +490,16 @@ function renderAccumulateFields() {
   return `
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">초기 시드 (선택)</label>
-        <input class="input num compare-seed-amount" type="number" placeholder="초기 거치 금액 — 없으면 0" min="0" step="1" />
+        <label class="form-label">${tr('초기 시드 (선택)', 'Initial seed (optional)')}</label>
+        <input class="input num compare-seed-amount" type="number" placeholder="${tr('초기 거치 금액 — 없으면 0', 'Initial lump-sum amount — 0 if none')}" min="0" step="1" />
       </div>
       <div class="form-group">
-        <label class="form-label">매수 주기</label>
+        <label class="form-label">${tr('매수 주기', 'Buy interval')}</label>
         <select class="select compare-frequency">
-          <option value="1D">매일</option>
-          <option value="1W" selected>1주 1회</option>
-          <option value="2W">2주 1회</option>
-          <option value="4W">4주 1회 (월 1회)</option>
+          <option value="1D">${tr('매일', 'Daily')}</option>
+          <option value="1W" selected>${tr('1주 1회', 'Once a week')}</option>
+          <option value="2W">${tr('2주 1회', 'Every 2 weeks')}</option>
+          <option value="4W">${tr('4주 1회 (월 1회)', 'Every 4 weeks (monthly)')}</option>
         </select>
       </div>
     </div>
@@ -510,29 +510,29 @@ function renderGeneralAdvancedFields() {
   return `
     <div class="compare-advanced-grid">
       <div class="form-group">
-        <label class="form-label">거래 수수료율 (%)</label>
-        <input class="input num compare-fee-rate" type="number" placeholder="자동" step="0.001" min="0" max="5" />
+        <label class="form-label">${tr('거래 수수료율 (%)', 'Trading fee rate (%)')}</label>
+        <input class="input num compare-fee-rate" type="number" placeholder="${tr('자동', 'Auto')}" step="0.001" min="0" max="5" />
       </div>
       <div class="form-group">
-        <label class="form-label">매수 가격 기준</label>
+        <label class="form-label">${tr('매수 가격 기준', 'Buy price basis')}</label>
         <select class="select compare-price-basis">
-          <option value="open" selected>당일 시가</option>
-          <option value="close">당일 종가</option>
-          <option value="prev_close">전일 종가</option>
+          <option value="open" selected>${tr('당일 시가', 'Same-day open')}</option>
+          <option value="close">${tr('당일 종가', 'Same-day close')}</option>
+          <option value="prev_close">${tr('전일 종가', 'Previous close')}</option>
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">통화 표시</label>
+        <label class="form-label">${tr('통화 표시', 'Currency display')}</label>
         <select class="select compare-currency">
-          <option value="auto" selected>자동</option>
-          <option value="KRW">KRW (원)</option>
-          <option value="USD">USD (달러)</option>
+          <option value="auto" selected>${tr('자동', 'Auto')}</option>
+          <option value="KRW">${tr('KRW (원)', 'KRW (won)')}</option>
+          <option value="USD">${tr('USD (달러)', 'USD (dollars)')}</option>
         </select>
       </div>
       <div class="toggle-wrap compare-toggle-row">
         <div>
-          <div class="toggle-label">배당금 재투자</div>
-          <span class="toggle-label-sub">배당금을 즉시 재매수합니다</span>
+          <div class="toggle-label">${tr('배당금 재투자', 'Reinvest dividends')}</div>
+          <span class="toggle-label-sub">${tr('배당금을 즉시 재매수합니다', 'Dividends are reinvested immediately')}</span>
         </div>
         <label class="toggle">
           <input type="checkbox" class="compare-reinvest-dividend" />
@@ -609,7 +609,7 @@ function collectComparePayload() {
   const items = [...document.querySelectorAll('.compare-block')].map((block, idx) => {
     const strategyType = block.querySelector('.compare-strategy-select').value;
     const tickers = [...block.querySelectorAll('.compare-ticker')].map(input => input.value.trim()).filter(Boolean);
-    if (!tickers.length) throw new Error(`${idx + 1}번째 비교 대상의 티커를 입력해주세요.`);
+    if (!tickers.length) throw new Error(tr(`${idx + 1}번째 비교 대상의 티커를 입력해주세요.`, `Please enter a ticker for comparison item #${idx + 1}.`));
 
     const item = { strategy_type: strategyType, tickers };
     if (strategyType.startsWith('special_')) {
@@ -622,7 +622,7 @@ function collectComparePayload() {
       item.params = params;
     } else {
       const amounts = [...block.querySelectorAll('.compare-amount')].map(input => Number(input.value) || 0);
-      if (amounts.every(v => v <= 0)) throw new Error(`${idx + 1}번째 비교 대상의 금액을 입력해주세요.`);
+      if (amounts.every(v => v <= 0)) throw new Error(tr(`${idx + 1}번째 비교 대상의 금액을 입력해주세요.`, `Please enter an amount for comparison item #${idx + 1}.`));
       item.amounts = amounts;
       item.fee_rate = block.querySelector('.compare-fee-rate')?.value !== '' ? Number(block.querySelector('.compare-fee-rate').value) : null;
       item.price_basis = block.querySelector('.compare-price-basis')?.value || 'open';
@@ -636,7 +636,7 @@ function collectComparePayload() {
     return item;
   });
 
-  if (items.length < 2) throw new Error('비교 대상은 2개 이상 추가해주세요.');
+  if (items.length < 2) throw new Error(tr('비교 대상은 2개 이상 추가해주세요.', 'Please add at least 2 comparison items.'));
   return { start_date: startDate, end_date: endDate, items };
 }
 
@@ -646,7 +646,7 @@ function renderCompareResult(data) {
 
   if (data.chart_b64) {
     const chartBody = document.getElementById('chart-body');
-    chartBody.innerHTML = `<img src="data:image/png;base64,${data.chart_b64}" alt="전략 비교 차트" style="width:100%; height:auto; display:block;" />`;
+    chartBody.innerHTML = `<img src="data:image/png;base64,${data.chart_b64}" alt="${tr('전략 비교 차트', 'Strategy comparison chart')}" style="width:100%; height:auto; display:block;" />`;
   }
   if (data.table_rows) renderTable(data.table_rows, data.table_headers);
 
@@ -658,7 +658,7 @@ function renderCompareResult(data) {
 
   const notices = document.getElementById('compare-notices');
   if (notices) {
-    notices.innerHTML = (data.notices || []).map(msg => `<div class="alert alert-info mb-4"><strong>안내:</strong> ${escapeHtml(msg)}</div>`).join('');
+    notices.innerHTML = (data.notices || []).map(msg => `<div class="alert alert-info mb-4"><strong>${tr('안내:', 'Note:')}</strong> ${escapeHtml(msg)}</div>`).join('');
   }
 
   window._lastResult = data;
@@ -675,7 +675,7 @@ function showCompareError(msg) {
         <svg viewBox="0 0 24 24" fill="none" stroke="var(--c-error)" stroke-width="1.5" width="40" height="40">
           <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
-        <div class="empty-state-title" style="color:var(--c-error)">오류가 발생했습니다</div>
+        <div class="empty-state-title" style="color:var(--c-error)">${tr('오류가 발생했습니다', 'An error occurred')}</div>
         <div class="empty-state-desc">${escapeHtml(msg)}</div>
       </div>`;
   }
@@ -710,7 +710,7 @@ function renderResult(data) {
   if (data.chart_b64) {
     const chartBody = document.getElementById('chart-body');
     chartBody.innerHTML = `<img src="data:image/png;base64,${data.chart_b64}"
-      alt="백테스트 결과 차트" style="width:100%; height:auto; display:block;" />`;
+      alt="${tr('백테스트 결과 차트', 'Backtest result chart')}" style="width:100%; height:auto; display:block;" />`;
   }
 
   // 성과 요약 테이블
@@ -750,11 +750,11 @@ async function savePortfolio(event) {
   console.log('[DEBUG] savePortfolio clicked. window.lastPayload:', window.lastPayload);
 
   if (!window.lastPayload) {
-    alert('저장할 백테스트 결과가 없습니다. 백테스트를 먼저 실행해주세요.');
+    alert(tr('저장할 백테스트 결과가 없습니다. 백테스트를 먼저 실행해주세요.', 'There is no backtest result to save. Please run a backtest first.'));
     return;
   }
 
-  const defaultName = `나의 포트폴리오 ${new Date().toLocaleString()}`;
+  const defaultName = tr(`나의 포트폴리오 ${new Date().toLocaleString()}`, `My portfolio ${new Date().toLocaleString()}`);
 
   // 커스텀 모달 열기
   const modal = document.getElementById('modal-container');
@@ -778,7 +778,7 @@ async function savePortfolio(event) {
   newBtn.addEventListener('click', async () => {
     const name = input.value.trim();
     if (!name) {
-      alert('이름을 입력해주세요.');
+      alert(tr('이름을 입력해주세요.', 'Please enter a name.'));
       return;
     }
 
@@ -796,17 +796,17 @@ async function savePortfolio(event) {
 
       const data = await res.json();
       if (data.ok) {
-        alert('성공: 포트폴리오가 저장되었습니다!');
+        alert(tr('성공: 포트폴리오가 저장되었습니다!', 'Success: the portfolio has been saved!'));
         closeModal();
         if (window.location.pathname.endsWith('/portfolios.html')) {
           location.reload();
         }
       } else {
-        alert('실패: ' + (data.error || '알 수 없는 오류'));
+        alert(tr('실패: ', 'Failed: ') + (data.error || tr('알 수 없는 오류', 'Unknown error')));
       }
     } catch (err) {
       console.error('[DEBUG] Save error:', err);
-      alert('오류: 서버와 통신할 수 없습니다.\n' + err.message);
+      alert(tr('오류: 서버와 통신할 수 없습니다.\n', 'Error: unable to communicate with the server.\n') + err.message);
     } finally {
       setLoading(newBtn, false);
     }
@@ -867,7 +867,7 @@ function showError(msg) {
           <line x1="12" y1="8" x2="12" y2="12"/>
           <line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
-        <div class="empty-state-title" style="color:var(--c-error)">오류가 발생했습니다</div>
+        <div class="empty-state-title" style="color:var(--c-error)">${tr('오류가 발생했습니다', 'An error occurred')}</div>
         <div class="empty-state-desc">${msg}</div>
       </div>`;
   }
@@ -879,10 +879,10 @@ function renderMetrics(metrics, currency) {
 
   const cur = currency || metrics.currency || 'USD';
   const items = [
-    { label: '테스트 기간',  key: 'period',       cls: '',         size: 'span2' },
-    { label: '총 투입 원금', key: 'total_invest',  cls: '',         size: '' },
-    { label: '최종 자산',    key: 'final_value',   cls: '',         size: '' },
-    { label: '총 수익률',    key: 'total_return',  cls: 'signed',   size: '' },
+    { label: tr('테스트 기간', 'Test period'),  key: 'period',       cls: '',         size: 'span2' },
+    { label: tr('총 투입 원금', 'Total principal invested'), key: 'total_invest',  cls: '',         size: '' },
+    { label: tr('최종 자산', 'Final value'),    key: 'final_value',   cls: '',         size: '' },
+    { label: tr('총 수익률', 'Total return'),    key: 'total_return',  cls: 'signed',   size: '' },
     { label: 'CAGR',        key: 'cagr',          cls: 'signed',   size: '' },
     { label: 'MDD',         key: 'mdd',           cls: 'negative', size: '' },
   ];
@@ -923,26 +923,26 @@ function renderTable(rows, headers) {
 // 일별 시계열 상세 데이터 렌더링
 // ────────────────────────────────────────
 const DAILY_COLUMN_LABELS = {
-  date: '날짜',
-  close: '종가',
-  v: 'V (목표가치)',
-  min_band: '하단밴드',
-  max_band: '상단밴드',
-  qty: '보유수량',
-  shares: '보유수량',
-  avg_price: '평단가',
-  day_count: '진행회차',
-  stock_eval: '주식평가금',
-  cash: '예수금',
-  pool: 'Pool (예수금)',
-  total_equity: '총자산',
-  invested: '누적투입원금',
-  cagr: '시점별 CAGR',
-  mdd: '시점별 MDD',
-  buy_qty: '당일매수(주)',
-  sell_qty: '당일매도(주)',
-  action: '매매동작',
-  cycle_no: '사이클',
+  date: tr('날짜', 'Date'),
+  close: tr('종가', 'Close'),
+  v: tr('V (목표가치)', 'V (Target value)'),
+  min_band: tr('하단밴드', 'Lower band'),
+  max_band: tr('상단밴드', 'Upper band'),
+  qty: tr('보유수량', 'Shares held'),
+  shares: tr('보유수량', 'Shares held'),
+  avg_price: tr('평단가', 'Avg cost'),
+  day_count: tr('진행회차', 'Round'),
+  stock_eval: tr('주식평가금', 'Stock market value'),
+  cash: tr('예수금', 'Cash'),
+  pool: tr('Pool (예수금)', 'Pool (Cash)'),
+  total_equity: tr('총자산', 'Total equity'),
+  invested: tr('누적투입원금', 'Cumulative principal invested'),
+  cagr: tr('시점별 CAGR', 'CAGR (point in time)'),
+  mdd: tr('시점별 MDD', 'MDD (point in time)'),
+  buy_qty: tr('당일매수(주)', 'Shares bought (day)'),
+  sell_qty: tr('당일매도(주)', 'Shares sold (day)'),
+  action: tr('매매동작', 'Trade action'),
+  cycle_no: tr('사이클', 'Cycle'),
 };
 
 window._activeDailyTickerIndex = 0;
@@ -960,21 +960,21 @@ function renderDailyTable(data, isCompare = false) {
   if (isCompare) {
     resultList = [{
       ticker: 'Compare',
-      name: '전략 비교 전체',
+      name: tr('전략 비교 전체', 'All compared strategies'),
       daily_data: data.daily_data || []
     }];
   } else if (data.results && data.results.length > 0) {
     resultList = data.results.filter(r => r.daily_data && r.daily_data.length > 0);
   } else if (data.daily_data) {
     resultList = [{
-      ticker: data.title || '종목',
+      ticker: data.title || tr('종목', 'Ticker'),
       name: data.title || '',
       daily_data: data.daily_data
     }];
   }
 
   if (!resultList.length || !resultList[0].daily_data || !resultList[0].daily_data.length) {
-    wrap.innerHTML = '<div class="text-caption p-4 text-center">일별 시계열 데이터가 없습니다.</div>';
+    wrap.innerHTML = `<div class="text-caption p-4 text-center">${tr('일별 시계열 데이터가 없습니다.', 'No daily time-series data.')}</div>`;
     return;
   }
 
@@ -1015,14 +1015,14 @@ function renderDailyTable(data, isCompare = false) {
   const toolbarHtml = `
     <div class="table-toolbar">
       <span class="table-meta-text">
-        총 <strong>${rawRows.length.toLocaleString()}</strong> 거래일 데이터
+        ${tr('총', 'Total')} <strong>${rawRows.length.toLocaleString()}</strong> ${tr('거래일 데이터', 'trading days of data')}
       </span>
       <div style="display:flex; align-items:center; gap:var(--sp-2);">
         <button type="button" class="btn btn-ghost btn-sm" onclick="toggleDailySort()">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 6h18M7 12h10M10 18h4"/>
           </svg>
-          ${window._dailySortOrder === 'desc' ? '최신순 정렬' : '과거순 정렬'}
+          ${window._dailySortOrder === 'desc' ? tr('최신순 정렬', 'Newest first') : tr('과거순 정렬', 'Oldest first')}
         </button>
       </div>
     </div>
@@ -1079,10 +1079,13 @@ function formatDailyCell(key, val, currency) {
 
   // 매매동작 / 텍스트
   if (key === 'action') {
+    // 한국어/영어 라벨 모두 매칭 (서버 라벨은 언어별로 다르지만 핵심 키워드는 고정)
+    const actionText = String(val);
+    const actionLower = actionText.toLowerCase();
     let style = '';
-    if (String(val).includes('익절')) style = 'color:var(--c-success); font-weight:600;';
-    else if (String(val).includes('청산') || String(val).includes('손절')) style = 'color:var(--c-error); font-weight:600;';
-    else if (String(val).includes('매수')) style = 'color:var(--c-primary); font-weight:600;';
+    if (actionText.includes('익절') || /take[ -]profit|cycle ended/.test(actionLower)) style = 'color:var(--c-success); font-weight:600;';
+    else if (actionText.includes('청산') || actionText.includes('손절') || /liquidation|stop[ -]loss/.test(actionLower)) style = 'color:var(--c-error); font-weight:600;';
+    else if (actionText.includes('매수') || actionLower.includes('buy')) style = 'color:var(--c-primary); font-weight:600;';
     return `<td style="${style}">${escapeHtml(val)}</td>`;
   }
 
@@ -1112,9 +1115,9 @@ function formatDailyCell(key, val, currency) {
     const isKrw = currency === 'KRW';
     let formatted = '';
     if (['close', 'v', 'min_band', 'max_band', 'avg_price'].includes(key)) {
-      formatted = isKrw ? `${Math.round(val).toLocaleString()}원` : `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      formatted = isKrw ? `${Math.round(val).toLocaleString()}${tr('원', ' KRW')}` : `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     } else {
-      formatted = isKrw ? `${Math.round(val).toLocaleString()}원` : `$${Math.round(val).toLocaleString()}`;
+      formatted = isKrw ? `${Math.round(val).toLocaleString()}${tr('원', ' KRW')}` : `$${Math.round(val).toLocaleString()}`;
     }
     return `<td>${formatted}</td>`;
   }
@@ -1128,7 +1131,7 @@ function formatDailyCell(key, val, currency) {
 // ────────────────────────────────────────
 function downloadChart() {
   const img = document.querySelector('#chart-body img');
-  if (!img) return alert('차트 이미지가 없습니다');
+  if (!img) return alert(tr('차트 이미지가 없습니다', 'There is no chart image'));
 
   const a = document.createElement('a');
   a.href     = img.src;
@@ -1138,7 +1141,7 @@ function downloadChart() {
 
 function downloadCSV() {
   const table = document.querySelector('.card .table-wrap .data-table') || document.querySelector('.data-table');
-  if (!table) return alert('다운로드할 요약 데이터가 없습니다');
+  if (!table) return alert(tr('다운로드할 요약 데이터가 없습니다', 'There is no summary data to download'));
 
   const rows = [...table.querySelectorAll('tr')].map(r =>
     [...r.querySelectorAll('th, td')].map(c => `"${c.textContent.trim().replace(/"/g, '""')}"`).join(',')
@@ -1155,13 +1158,13 @@ function downloadCSV() {
 
 function downloadDailyCSV() {
   const data = window._currentBacktestData || window._lastResult;
-  if (!data) return alert('백테스트를 먼저 실행해주세요.');
+  if (!data) return alert(tr('백테스트를 먼저 실행해주세요.', 'Please run a backtest first.'));
 
   let resultList = [];
   if (window._isCompareMode) {
     resultList = [{
       ticker: 'Compare',
-      name: '전략비교',
+      name: tr('전략비교', 'Strategy comparison'),
       daily_data: data.daily_data || []
     }];
   } else if (data.results && data.results.length > 0) {
@@ -1175,12 +1178,12 @@ function downloadDailyCSV() {
   }
 
   if (!resultList.length || !resultList[0].daily_data || !resultList[0].daily_data.length) {
-    return alert('다운로드할 일별 시계열 데이터가 없습니다. 백테스트를 먼저 실행해주세요.');
+    return alert(tr('다운로드할 일별 시계열 데이터가 없습니다. 백테스트를 먼저 실행해주세요.', 'There is no daily time-series data to download. Please run a backtest first.'));
   }
 
   const activeResult = resultList[window._activeDailyTickerIndex || 0] || resultList[0];
   const rows = activeResult.daily_data || [];
-  if (!rows.length) return alert('일별 데이터가 비어 있습니다.');
+  if (!rows.length) return alert(tr('일별 데이터가 비어 있습니다.', 'The daily data is empty.'));
 
   const keys = Object.keys(rows[0]);
   const headers = keys.map(k => DAILY_COLUMN_LABELS[k] || k);
@@ -1217,7 +1220,7 @@ function setLoading(btn, loading) {
     btn.innerHTML = `
       <span style="display:inline-flex; align-items:center; gap:8px;">
         <span class="spinner" style="width:16px; height:16px; border-color: rgba(255,255,255,0.3); border-top-color:#fff;"></span>
-        분석 중...
+        ${tr('분석 중...', 'Analyzing...')}
       </span>`;
   } else {
     btn.innerHTML = btn.dataset.origText || btn.innerHTML;
@@ -1246,7 +1249,7 @@ function formatMetric(val, key, currency) {
   }
   if (['total_invest', 'final_value'].includes(key) && typeof val === 'number') {
     const v = Math.round(val).toLocaleString();
-    return cur === 'KRW' ? `${v}원` : `$${v}`;
+    return cur === 'KRW' ? `${v}${tr('원', ' KRW')}` : `$${v}`;
   }
   return String(val);
 }

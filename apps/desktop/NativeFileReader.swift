@@ -4,7 +4,7 @@ nonisolated struct NativeFileReader {
         let limit=10_000_000
         let attributes=try url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey])
         guard attributes.isRegularFile == true,(attributes.fileSize ?? limit+1)<=limit else {
-            throw NSError(domain:"Import",code:1,userInfo:[NSLocalizedDescriptionKey:"UTF-8 CSV/JSON 파일을 선택해주세요 (최대10MB)."])
+            throw NSError(domain:"Import",code:1,userInfo:[NSLocalizedDescriptionKey:tr("UTF-8 CSV/JSON 파일을 선택해주세요 (최대10MB).", "Please choose a UTF-8 CSV/JSON file (max 10 MB).")])
         }
         let handle=try FileHandle(forReadingFrom:url)
         defer { try? handle.close() }
@@ -15,7 +15,7 @@ nonisolated struct NativeFileReader {
             data.append(chunk)
         }
         guard data.count<=limit,let text=String(data:data,encoding:.utf8) else {
-            throw NSError(domain:"Import",code:2,userInfo:[NSLocalizedDescriptionKey:"UTF-8 CSV/JSON 파일을 선택해주세요 (최대10MB)."])
+            throw NSError(domain:"Import",code:2,userInfo:[NSLocalizedDescriptionKey:tr("UTF-8 CSV/JSON 파일을 선택해주세요 (최대10MB).", "Please choose a UTF-8 CSV/JSON file (max 10 MB).")])
         }
         return text
     }

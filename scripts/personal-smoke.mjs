@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
-const context=await browser.newContext({viewport:{width:1440,height:1000},permissions:['notifications']});
+const context=await browser.newContext({locale:'ko-KR',viewport:{width:1440,height:1000},permissions:['notifications']});
 const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>{
   window.testNotifications=[];

@@ -1,3 +1,5 @@
+// Modified by CandleDock contributors. This file differs from its upstream or earlier public version.
+import {getLang} from './i18n';
 import {
   krxTickSize,
   resolutionToMs,
@@ -82,8 +84,8 @@ const krx = (symbol: string, name: string, basePrice: number, baseVolume: number
 });
 
 const SYMBOLS: Record<string, MockSymbol> = {
-  '005930': krx('005930', '삼성전자', 71_200, 180_000, 0.016),
-  '000660': krx('000660', 'SK하이닉스', 182_400, 60_000, 0.026),
+  '005930': krx('005930', getLang()==='en'?'Samsung Electronics':'삼성전자', 71_200, 180_000, 0.016),
+  '000660': krx('000660', getLang()==='en'?'SK hynix':'SK하이닉스', 182_400, 60_000, 0.026),
   BTCUSDT: {
     info: {
       symbol: 'BTCUSDT',

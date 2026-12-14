@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 from pykrx import stock as krx
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,8 @@ def fetch(
     df = krx.get_market_ohlcv_by_date(from_d, to_d, ticker)
 
     if df is None or df.empty:
-        raise ValueError(f"데이터 없음: {ticker} ({start_str} ~ {end_str})")
+        raise ValueError(tr(f"데이터 없음: {ticker} ({start_str} ~ {end_str})",
+                            f"No data: {ticker} ({start_str} ~ {end_str})"))
 
     df.index = pd.to_datetime(df.index)
     df.index.name = "Date"
@@ -94,7 +96,8 @@ def fetch(
     # 필요 컬럼 확보
     for col in ["Open", "High", "Low", "Close", "Volume"]:
         if col not in df.columns:
-            raise ValueError(f"컬럼 없음: {col} (티커: {ticker})")
+            raise ValueError(tr(f"컬럼 없음: {col} (티커: {ticker})",
+                             f"Missing column: {col} (ticker: {ticker})"))
 
     df["Volume"] = df["Volume"].fillna(0).astype(int)
 

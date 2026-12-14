@@ -1,11 +1,11 @@
 {% extends "layout.html" %}
 
-{% block title %}나의 포트폴리오{% endblock %}
+{% block title %}{{ tr('나의 포트폴리오','My Portfolios') }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div class="page-title">나의 포트폴리오</div>
-  <div class="page-subtitle">저장된 백테스트 설정을 관리하고 결과를 확인합니다</div>
+  <div class="page-title">{{ tr('나의 포트폴리오','My Portfolios') }}</div>
+  <div class="page-subtitle">{{ tr('저장된 백테스트 설정을 관리하고 결과를 확인합니다','Manage saved backtest settings and review their results') }}</div>
 </div>
 
 <div class="page-body">
@@ -16,7 +16,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
         </svg>
-        저장된 포트폴리오 리스트
+        {{ tr('저장된 포트폴리오 리스트','Saved portfolios') }}
       </div>
 
       <div id="portfolio-list" class="portfolio-list">
@@ -25,8 +25,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
           </svg>
-          <div class="empty-state-title">저장된 포트폴리오가 없습니다</div>
-          <div class="empty-state-desc">백테스트 결과 화면에서 '포트폴리오로 저장' 버튼을 눌러보세요</div>
+          <div class="empty-state-title">{{ tr('저장된 포트폴리오가 없습니다','No saved portfolios') }}</div>
+          <div class="empty-state-desc">{% if get_lang() == 'en' %}Click the 'Save as portfolio' button on a backtest result screen{% else %}백테스트 결과 화면에서 '포트폴리오로 저장' 버튼을 눌러보세요{% endif %}</div>
         </div>
       </div>
     </div>
@@ -42,13 +42,13 @@
             <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
           </svg>
-          다시 실행
+          {{ tr('다시 실행','Run again') }}
         </button>
         <button class="btn btn-danger btn-sm" onclick="deleteActivePortfolio()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
           </svg>
-          삭제
+          {{ tr('삭제','Delete') }}
         </button>
       </div>
     </div>
@@ -59,7 +59,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
         </svg>
-        성과 요약
+        {{ tr('성과 요약','Performance summary') }}
         <span class="badge badge-grey" id="result-period-badge" style="margin-left: auto; font-weight:400;"></span>
       </div>
       <div class="metrics-grid" id="metrics-grid"></div>
@@ -68,13 +68,13 @@
     <!-- 차트 -->
     <div class="chart-container" id="chart-container">
       <div class="chart-header">
-        <div class="chart-title" id="chart-title">자산 가치 추이</div>
+        <div class="chart-title" id="chart-title">{{ tr('자산 가치 추이','Asset value over time') }}</div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="downloadChart()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          이미지 저장
+          {{ tr('이미지 저장','Save image') }}
         </button>
       </div>
       <div class="chart-body" id="chart-body"></div>
@@ -83,8 +83,8 @@
     <!-- 성과 요약 테이블 -->
     <div class="card">
       <div class="card-title" style="justify-content:space-between;">
-        <span>성과 요약 수치</span>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCSV()">요약 CSV 다운로드</button>
+        <span>{{ tr('성과 요약 수치','Performance metrics') }}</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCSV()">{{ tr('요약 CSV 다운로드','Download summary CSV') }}</button>
       </div>
       <div class="table-wrap" id="result-table-wrap"></div>
     </div>
@@ -92,8 +92,8 @@
     <!-- 일별 시계열 상세 데이터 -->
     <div class="card">
       <div class="card-title" style="justify-content:space-between;">
-        <span>일별 백테스트 상세 기록 (Daily History)</span>
-        <button type="button" class="btn btn-primary btn-sm" onclick="downloadDailyCSV()">일별 데이터 CSV 다운로드</button>
+        <span>{{ tr('일별 백테스트 상세 기록 (Daily History)','Daily backtest history') }}</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadDailyCSV()">{{ tr('일별 데이터 CSV 다운로드','Download daily data CSV') }}</button>
       </div>
       <div id="daily-table-wrap"></div>
     </div>
@@ -205,7 +205,7 @@ async function runActivePortfolio() {
   resultSection.classList.add('visible');
 
   const chartBody = document.getElementById('chart-body');
-  chartBody.innerHTML = '<div class="empty-state"><span class="spinner"></span> 분석 중...</div>';
+  chartBody.innerHTML = '<div class="empty-state"><span class="spinner"></span> ' + {{ tr('분석 중...', 'Analyzing...')|tojson }} + '</div>';
 
   const payload = activePortfolio.payload;
   let endpoint = '/api/backtest/general';
@@ -226,7 +226,7 @@ async function runActivePortfolio() {
       renderResult(data);
     }
   } catch (err) {
-    showError('실행 중 오류가 발생했습니다.');
+    showError({{ tr('실행 중 오류가 발생했습니다.', 'An error occurred while running.')|tojson }});
   }
 }
 
@@ -234,9 +234,9 @@ async function deleteActivePortfolio() {
   if (!activePortfolio) return;
 
   showConfirmModal(
-    '포트폴리오 삭제',
-    `'${activePortfolio.name}' 포트폴리오를 정말 삭제하시겠습니까?`,
-    '삭제하기',
+    {{ tr('포트폴리오 삭제', 'Delete Portfolio')|tojson }},
+    {% if get_lang() == 'en' %}`Are you sure you want to delete the portfolio '${activePortfolio.name}'?`{% else %}`'${activePortfolio.name}' 포트폴리오를 정말 삭제하시겠습니까?`{% endif %},
+    {{ tr('삭제하기', 'Delete')|tojson }},
     async () => {
       try {
         const res = await fetch(`/api/portfolios/${activePortfolio.id}`, { method: 'DELETE' });
@@ -245,12 +245,12 @@ async function deleteActivePortfolio() {
           activePortfolio = null;
           document.getElementById('result-section').classList.remove('visible');
           loadPortfolios();
-          alert('삭제되었습니다.');
+          alert({{ tr('삭제되었습니다.', 'Deleted.')|tojson }});
         } else {
-          alert(data.error || '삭제 중 오류가 발생했습니다.');
+          alert(data.error || {{ tr('삭제 중 오류가 발생했습니다.', 'An error occurred while deleting.')|tojson }});
         }
       } catch (err) {
-        alert('서버와 통신 중 오류가 발생했습니다.');
+        alert({{ tr('서버와 통신 중 오류가 발생했습니다.', 'An error occurred while communicating with the server.')|tojson }});
       }
     }
   );

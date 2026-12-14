@@ -18,160 +18,184 @@ from dataclasses import dataclass, field
 import pandas as pd
 from data.fetcher import fetch
 from utils.metrics import summarize, compute_running_metrics
+from i18n import tr
+from .._meta import lazy_strategy_attrs, no_data_error, start_adjusted_notice
 
 logger = logging.getLogger(__name__)
 
-STRATEGY_TITLE = "Genesis 전략"
-STRATEGY_DESCRIPTION = (
-    "전날 종가 기준 LOC(장마감지정가) 매매 전략. 일봉 종가만을 기반으로 주문가를 산출하여 "
-    "장중 노이즈 없이 사이클 단위 분할 매매 및 익절을 수행합니다."
-)
+def strategy_title() -> str:
+    return tr("Genesis 전략", "Genesis Strategy")
 
-STRATEGY_PARAMS = [
-    {
-        "name": "initial_capital",
-        "label": "초기 투자금 (예수금/Pool)",
-        "type": "number",
-        "default": 10000,
-        "required": True,
-        "hint": "초기 투자 Pool 금액 (원하는 금액을 자유롭게 입력하세요. 예: 10000, 7000)",
-        "min": 1,
-        "step": 1,
-    },
-    {
-        "name": "preset",
-        "label": "매매 규칙 프리셋",
-        "type": "select",
-        "default": "P_coef",
-        "required": True,
-        "hint": "프리셋 선택 시 세부 계수가 자동으로 채워집니다 (직접 수정 가능)",
-        "options": [
-            {"value": "P_coef", "label": "P매매법 계수 이식 (큰 랠리 제외 종가 매집)"},
-            {"value": "dip",    "label": "역발상 눌림목 (하락일에만 종가 매수)"},
-        ],
-        "mode_defaults": {
-            "P_coef": {
-                "new_buy1_k": 1.0697,
-                "new_buy2_k": 0.999,
-                "hold_buy1_k": 0.995,
-                "hold_buy2_k": 0.999,
-                "sell_all_k": 1.005,
-                "sell_ladder1_k": 1.0016,
-                "sell_ladder2_k": 1.010,
-                "slot_divisor": 14,
-                "q_all": 7,
-            },
-            "dip": {
-                "new_buy1_k": 0.99,
-                "new_buy2_k": 0.98,
-                "hold_buy1_k": 0.99,
-                "hold_buy2_k": 0.98,
-                "sell_all_k": 1.01,
-                "sell_ladder1_k": 1.01,
-                "sell_ladder2_k": 1.02,
-                "slot_divisor": 14,
-                "q_all": 7,
+
+def strategy_description() -> str:
+    return tr(
+        "전날 종가 기준 LOC(장마감지정가) 매매 전략. 일봉 종가만을 기반으로 주문가를 산출하여 "
+        "장중 노이즈 없이 사이클 단위 분할 매매 및 익절을 수행합니다.",
+        "A trading strategy based on LOC (Limit-On-Close) orders priced off the previous close. "
+        "Order prices come from daily closing prices only, so it runs cycle-based scaled buying and "
+        "take-profit selling without intraday noise.",
+    )
+
+
+def strategy_params() -> list:
+    return [
+        {
+            "name": "initial_capital",
+            "label": tr("초기 투자금 (예수금/Pool)", "Initial capital (cash / pool)"),
+            "type": "number",
+            "default": 10000,
+            "required": True,
+            "hint": tr(
+                "초기 투자 Pool 금액 (원하는 금액을 자유롭게 입력하세요. 예: 10000, 7000)",
+                "Initial investment pool (enter any amount you like, e.g. 10000, 7000)",
+            ),
+            "min": 1,
+            "step": 1,
+        },
+        {
+            "name": "preset",
+            "label": tr("매매 규칙 프리셋", "Trading rule preset"),
+            "type": "select",
+            "default": "P_coef",
+            "required": True,
+            "hint": tr(
+                "프리셋 선택 시 세부 계수가 자동으로 채워집니다 (직접 수정 가능)",
+                "Selecting a preset auto-fills the detailed coefficients (you can still edit them)",
+            ),
+            "options": [
+                {"value": "P_coef", "label": tr("P매매법 계수 이식 (큰 랠리 제외 종가 매집)", "P-method coefficients (accumulate at the close, excluding big rallies)")},
+                {"value": "dip",    "label": tr("역발상 눌림목 (하락일에만 종가 매수)", "Contrarian pullback (buy at the close only on down days)")},
+            ],
+            "mode_defaults": {
+                "P_coef": {
+                    "new_buy1_k": 1.0697,
+                    "new_buy2_k": 0.999,
+                    "hold_buy1_k": 0.995,
+                    "hold_buy2_k": 0.999,
+                    "sell_all_k": 1.005,
+                    "sell_ladder1_k": 1.0016,
+                    "sell_ladder2_k": 1.010,
+                    "slot_divisor": 14,
+                    "q_all": 7,
+                },
+                "dip": {
+                    "new_buy1_k": 0.99,
+                    "new_buy2_k": 0.98,
+                    "hold_buy1_k": 0.99,
+                    "hold_buy2_k": 0.98,
+                    "sell_all_k": 1.01,
+                    "sell_ladder1_k": 1.01,
+                    "sell_ladder2_k": 1.02,
+                    "slot_divisor": 14,
+                    "q_all": 7,
+                },
             },
         },
-    },
-    {
-        "name": "cycle_reset",
-        "label": "사이클 종료 후 운용 방식",
-        "type": "select",
-        "default": "compound",
-        "required": True,
-        "hint": "전량 매도(사이클 종료) 시 잔금 처리 방식",
-        "options": [
-            {"value": "compound", "label": "복리 이월 (잔금 전액을 다음 사이클 풀로 사용)"},
-            {"value": "reset",    "label": "초기화 (매 사이클 초기 투자금으로 리셋)"},
-        ],
-    },
-    {
-        "name": "slot_divisor",
-        "label": "슬롯 분할 수 (slot_divisor)",
-        "type": "number",
-        "default": 14,
-        "required": False,
-        "hint": "풀(S)을 나눌 슬롯 수 (기본: 14분할)",
-        "min": 1,
-        "max": 100,
-        "step": 1,
-    },
-    {
-        "name": "q_all",
-        "label": "전량매도 수량 기준 (q_all)",
-        "type": "number",
-        "default": 7,
-        "required": False,
-        "hint": "보유 수량이 이 값 이하일 때 전량 매도 주문 (기본: 7주)",
-        "min": 1,
-        "max": 100,
-        "step": 1,
-    },
-    {
-        "name": "new_buy1_k",
-        "label": "새 사이클 매수1 계수 (new_buy1_k)",
-        "type": "number",
-        "default": 1.0697,
-        "required": False,
-        "hint": "새 사이클 시작 시 전날종가 × k (기본: 1.0697)",
-        "step": 0.0001,
-    },
-    {
-        "name": "new_buy2_k",
-        "label": "새 사이클 매수2 계수 (new_buy2_k)",
-        "type": "number",
-        "default": 0.999,
-        "required": False,
-        "hint": "새 사이클 시작 시 전날종가 × k (기본: 0.999)",
-        "step": 0.0001,
-    },
-    {
-        "name": "hold_buy1_k",
-        "label": "보유중 매수1 계수 (hold_buy1_k)",
-        "type": "number",
-        "default": 0.995,
-        "required": False,
-        "hint": "보유 중 min(전날종가, 평단) × k (기본: 0.995)",
-        "step": 0.0001,
-    },
-    {
-        "name": "hold_buy2_k",
-        "label": "보유중 매수2 계수 (hold_buy2_k)",
-        "type": "number",
-        "default": 0.999,
-        "required": False,
-        "hint": "보유 중 min(전날종가, 평단) × k (기본: 0.999)",
-        "step": 0.0001,
-    },
-    {
-        "name": "sell_all_k",
-        "label": "전량 매도 계수 (sell_all_k)",
-        "type": "number",
-        "default": 1.005,
-        "required": False,
-        "hint": "Q <= q_all 일 때 평단 × k (기본: 1.005)",
-        "step": 0.0001,
-    },
-    {
-        "name": "sell_ladder1_k",
-        "label": "부분매도 1선 계수 (sell_ladder1_k)",
-        "type": "number",
-        "default": 1.0016,
-        "required": False,
-        "hint": "Q > q_all 일 때 평단 × k (기본: 1.0016)",
-        "step": 0.0001,
-    },
-    {
-        "name": "sell_ladder2_k",
-        "label": "부분매도 2선 계수 (sell_ladder2_k)",
-        "type": "number",
-        "default": 1.010,
-        "required": False,
-        "hint": "Q > q_all 일 때 평단 × k (기본: 1.010)",
-        "step": 0.0001,
-    },
-]
+        {
+            "name": "cycle_reset",
+            "label": tr("사이클 종료 후 운용 방식", "Handling after a cycle ends"),
+            "type": "select",
+            "default": "compound",
+            "required": True,
+            "hint": tr("전량 매도(사이클 종료) 시 잔금 처리 방식", "How the remaining cash is handled when everything is sold (cycle end)"),
+            "options": [
+                {"value": "compound", "label": tr("복리 이월 (잔금 전액을 다음 사이클 풀로 사용)", "Compound (carry the full balance into the next cycle's pool)")},
+                {"value": "reset",    "label": tr("초기화 (매 사이클 초기 투자금으로 리셋)", "Reset (restart every cycle from the initial capital)")},
+            ],
+        },
+        {
+            "name": "slot_divisor",
+            "label": tr("슬롯 분할 수 (slot_divisor)", "Slot divisor (slot_divisor)"),
+            "type": "number",
+            "default": 14,
+            "required": False,
+            "hint": tr("풀(S)을 나눌 슬롯 수 (기본: 14분할)", "Number of slots the pool (S) is divided into (default: 14)"),
+            "min": 1,
+            "max": 100,
+            "step": 1,
+        },
+        {
+            "name": "q_all",
+            "label": tr("전량매도 수량 기준 (q_all)", "Full-sell quantity threshold (q_all)"),
+            "type": "number",
+            "default": 7,
+            "required": False,
+            "hint": tr(
+                "보유 수량이 이 값 이하일 때 전량 매도 주문 (기본: 7주)",
+                "Place a sell-all order when the held quantity is at or below this value (default: 7 shares)",
+            ),
+            "min": 1,
+            "max": 100,
+            "step": 1,
+        },
+        {
+            "name": "new_buy1_k",
+            "label": tr("새 사이클 매수1 계수 (new_buy1_k)", "New cycle buy 1 coefficient (new_buy1_k)"),
+            "type": "number",
+            "default": 1.0697,
+            "required": False,
+            "hint": tr("새 사이클 시작 시 전날종가 × k (기본: 1.0697)", "Previous close × k when a new cycle starts (default: 1.0697)"),
+            "step": 0.0001,
+        },
+        {
+            "name": "new_buy2_k",
+            "label": tr("새 사이클 매수2 계수 (new_buy2_k)", "New cycle buy 2 coefficient (new_buy2_k)"),
+            "type": "number",
+            "default": 0.999,
+            "required": False,
+            "hint": tr("새 사이클 시작 시 전날종가 × k (기본: 0.999)", "Previous close × k when a new cycle starts (default: 0.999)"),
+            "step": 0.0001,
+        },
+        {
+            "name": "hold_buy1_k",
+            "label": tr("보유중 매수1 계수 (hold_buy1_k)", "Holding buy 1 coefficient (hold_buy1_k)"),
+            "type": "number",
+            "default": 0.995,
+            "required": False,
+            "hint": tr("보유 중 min(전날종가, 평단) × k (기본: 0.995)", "While holding: min(previous close, average price) × k (default: 0.995)"),
+            "step": 0.0001,
+        },
+        {
+            "name": "hold_buy2_k",
+            "label": tr("보유중 매수2 계수 (hold_buy2_k)", "Holding buy 2 coefficient (hold_buy2_k)"),
+            "type": "number",
+            "default": 0.999,
+            "required": False,
+            "hint": tr("보유 중 min(전날종가, 평단) × k (기본: 0.999)", "While holding: min(previous close, average price) × k (default: 0.999)"),
+            "step": 0.0001,
+        },
+        {
+            "name": "sell_all_k",
+            "label": tr("전량 매도 계수 (sell_all_k)", "Sell-all coefficient (sell_all_k)"),
+            "type": "number",
+            "default": 1.005,
+            "required": False,
+            "hint": tr("Q <= q_all 일 때 평단 × k (기본: 1.005)", "Average price × k when Q <= q_all (default: 1.005)"),
+            "step": 0.0001,
+        },
+        {
+            "name": "sell_ladder1_k",
+            "label": tr("부분매도 1선 계수 (sell_ladder1_k)", "Partial sell tier 1 coefficient (sell_ladder1_k)"),
+            "type": "number",
+            "default": 1.0016,
+            "required": False,
+            "hint": tr("Q > q_all 일 때 평단 × k (기본: 1.0016)", "Average price × k when Q > q_all (default: 1.0016)"),
+            "step": 0.0001,
+        },
+        {
+            "name": "sell_ladder2_k",
+            "label": tr("부분매도 2선 계수 (sell_ladder2_k)", "Partial sell tier 2 coefficient (sell_ladder2_k)"),
+            "type": "number",
+            "default": 1.010,
+            "required": False,
+            "hint": tr("Q > q_all 일 때 평단 × k (기본: 1.010)", "Average price × k when Q > q_all (default: 1.010)"),
+            "step": 0.0001,
+        },
+    ]
+
+
+# STRATEGY_TITLE / STRATEGY_DESCRIPTION / STRATEGY_PARAMS 는 호출 시점의 언어로 계산된다 (strategies/_meta.py 참고).
+__getattr__ = lazy_strategy_attrs(globals())
 
 
 # ── 데이터 구조 ───────────────────────────────────────────
@@ -330,8 +354,8 @@ def execute_day(
                 st.avg = 0.0
                 st.lots.clear()
 
-            tag_label = "전량매도" if od.tag == "sell_all" else "부분매도"
-            actions.append(f"{tag_label} {fill}주(@{close:.2f})")
+            tag_label = tr("전량매도", "Sell all") if od.tag == "sell_all" else tr("부분매도", "Partial sell")
+            actions.append(tr(f"{tag_label} {fill}주(@{close:.2f})", f"{tag_label} {fill} sh (@{close:.2f})"))
             trades.append(Trade(date, "SELL", fill, close, od.tag, st.cash, st.qty, st.avg))
 
     # 2) 매수 LOC: 당일 종가 <= 지정가 이면 종가에 체결 (잔금 한도 내 부분체결 허용)
@@ -351,8 +375,8 @@ def execute_day(
             st.lots.append(Lot(fill, close))
             total_buy_qty += fill
 
-            buy_tag = "신규매수" if "new" in od.tag else "추가매수"
-            actions.append(f"{buy_tag} {fill}주(@{close:.2f})")
+            buy_tag = tr("신규매수", "New buy") if "new" in od.tag else tr("추가매수", "Add buy")
+            actions.append(tr(f"{buy_tag} {fill}주(@{close:.2f})", f"{buy_tag} {fill} sh (@{close:.2f})"))
             trades.append(Trade(date, "BUY", fill, close, od.tag, st.cash, st.qty, st.avg))
 
     # 3) 노출 추적
@@ -404,7 +428,7 @@ def run(params: dict) -> dict:
 
     df = fetch(ticker, start, end, "close")
     if df.empty:
-        raise ValueError(f"데이터 없음: {ticker}")
+        raise ValueError(no_data_error(ticker))
 
     # ── 기간 자동 조정 로직 ──────────────────────
     requested_start = pd.Timestamp(start)
@@ -412,15 +436,12 @@ def run(params: dict) -> dict:
 
     notices = []
     if actual_start > requested_start:
-        notice_msg = (
-            f"종목({ticker})이 요청하신 시작일({start})에 존재하지 않아, "
-            f"백테스트 시작일을 {actual_start.strftime('%Y-%m-%d')}로 자동 조정했습니다."
-        )
+        notice_msg = start_adjusted_notice(ticker, start, actual_start.strftime('%Y-%m-%d'))
         notices.append(notice_msg)
         df = df[df.index >= actual_start]
 
     if len(df) < 2:
-        raise ValueError(f"백테스트에 필요한 데이터가 부족합니다 (최소 2거래일 필요).")
+        raise ValueError(tr("백테스트에 필요한 데이터가 부족합니다 (최소 2거래일 필요).", "Not enough data for the backtest (at least 2 trading days required)."))
 
     currency = df.attrs.get("currency", "USD")
     name = df.attrs.get("name", ticker)
@@ -448,7 +469,7 @@ def run(params: dict) -> dict:
         "cash": round(st.cash, 2),
         "total_equity": round(st.cash, 2),
         "cycle_no": 1,
-        "action": "시드 세팅 (관망)",
+        "action": tr("시드 세팅 (관망)", "Seed set (hold)"),
         "invested": round(init_cap, 2),
         "buy_qty": 0,
         "sell_qty": 0,
@@ -497,9 +518,9 @@ def run(params: dict) -> dict:
         total_equity = st.cash + stock_eval
         equity_list.append((dt, total_equity))
 
-        action_text = ", ".join(action_list) if action_list else "관망"
+        action_text = ", ".join(action_list) if action_list else tr("관망", "Hold")
         if cycle_ended:
-            action_text += " (사이클 종료/익절)"
+            action_text += tr(" (사이클 종료/익절)", " (cycle ended / take profit)")
 
         daily_data.append({
             "date": date_str,
@@ -535,11 +556,14 @@ def run(params: dict) -> dict:
     avg_cycle_ret = (sum(c.ret_pct for c in cycles) / closed_cnt) if closed_cnt > 0 else 0.0
     avg_cycle_days = (sum(c.days for c in cycles) / closed_cnt) if closed_cnt > 0 else 0.0
 
-    notices.append(
+    notices.append(tr(
         f"[Genesis 전략 통계] 완결 사이클: {closed_cnt}회 | 사이클 승률: {win_rate:.1f}% | "
         f"사이클당 평균 수익률: {avg_cycle_ret:+.2f}% | 평균 사이클 기간: {avg_cycle_days:.1f}일 | "
-        f"총 거래 횟수: {len(trades)}건"
-    )
+        f"총 거래 횟수: {len(trades)}건",
+        f"[Genesis strategy stats] Completed cycles: {closed_cnt} | Cycle win rate: {win_rate:.1f}% | "
+        f"Avg return per cycle: {avg_cycle_ret:+.2f}% | Avg cycle length: {avg_cycle_days:.1f} days | "
+        f"Total trades: {len(trades)}",
+    ))
 
     # trades dict 변환
     formatted_trades = [

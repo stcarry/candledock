@@ -8,8 +8,8 @@ struct CryptoAPI {
 
         var errorDescription: String? {
             switch self {
-            case .invalidRequest: "지원하지 않는 가상자산 시세 요청입니다."
-            case .invalidResponse: "잘못된 가상자산 시세 응답입니다."
+            case .invalidRequest: tr("지원하지 않는 가상자산 시세 요청입니다.", "Unsupported crypto market data request.")
+            case .invalidResponse: tr("잘못된 가상자산 시세 응답입니다.", "Invalid crypto market data response.")
             }
         }
     }
@@ -115,10 +115,10 @@ struct CryptoAPI {
         guard http.statusCode == 200 else {
             let venue = switch request.url?.host {
             case "api.binance.com": "Binance"
-            case "fapi.binance.com": "Binance 무기한선물"
+            case "fapi.binance.com": tr("Binance 무기한선물", "Binance Perpetual Futures")
             default: "Hyperliquid"
             }
-            return ["status": 502, "body": ["error": "\(venue) 응답 \(http.statusCode)"]]
+            return ["status": 502, "body": ["error": tr("\(venue) 응답 \(http.statusCode)", "\(venue) responded \(http.statusCode)")]]
         }
         let json = try JSONSerialization.jsonObject(with: data)
         guard json is [Any] || json is [String: Any] else { throw RequestError.invalidResponse }

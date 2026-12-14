@@ -1,3 +1,4 @@
+// Modified by CandleDock contributors. This file differs from its upstream or earlier public version.
 /**
  * SITE CODE (not part of the library): market statistics mounted into the widget's slots.
  * Desktop: inline in the toolbar row. Mobile: its own row under the toolbar (see site.css).
@@ -5,6 +6,12 @@
  */
 import { formatCompact, formatPrice, type Quote, type SymbolInfo } from '@funnest/charts';
 import type { TradingChart } from '@funnest/charts-ui';
+import { createT, getLang } from '../i18n';
+
+const t = createT({
+  ko: { high24: '24시간 고가', high: '고가', low24: '24시간 저가', low: '저가', vol24: '24시간 거래량', vol: '거래량', turn24: '24시간 거래대금', turn: '거래대금', oi: '미체결약정', funding: '펀딩비 / 남은 시간' },
+  en: { high24: '24h high', high: 'High', low24: '24h low', low: 'Low', vol24: '24h volume', vol: 'Volume', turn24: '24h turnover', turn: 'Turnover', oi: 'Open interest', funding: 'Funding / time left' },
+});
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const countdown = (ms: number) => {
@@ -17,15 +24,15 @@ function html(info: SymbolInfo, q: Quote): string {
   const rolling = info.type === 'crypto' || info.type === 'futures';
   const price = (v: number) => formatPrice(v, info.pricePrecision);
   const items: [string, string, string?][] = [];
-  if (q.high24h !== undefined) items.push([rolling ? '24시간 고가' : '고가', price(q.high24h), 'site-up']);
-  if (q.low24h !== undefined) items.push([rolling ? '24시간 저가' : '저가', price(q.low24h), 'site-down']);
-  if (q.volume24h !== undefined) items.push([rolling ? '24시간 거래량' : '거래량', formatCompact(q.volume24h, 'ko')]);
-  if (q.turnover24h !== undefined) items.push([rolling ? '24시간 거래대금' : '거래대금', formatCompact(q.turnover24h, 'ko')]);
-  if (q.openInterest !== undefined) items.push(['미체결약정', formatCompact(q.openInterest, 'ko')]);
+  if (q.high24h !== undefined) items.push([rolling ? t('high24') : t('high'), price(q.high24h), 'site-up']);
+  if (q.low24h !== undefined) items.push([rolling ? t('low24') : t('low'), price(q.low24h), 'site-down']);
+  if (q.volume24h !== undefined) items.push([rolling ? t('vol24') : t('vol'), formatCompact(q.volume24h, getLang())]);
+  if (q.turnover24h !== undefined) items.push([rolling ? t('turn24') : t('turn'), formatCompact(q.turnover24h, getLang())]);
+  if (q.openInterest !== undefined) items.push([t('oi'), formatCompact(q.openInterest, getLang())]);
   if (q.fundingRate !== undefined) {
     const rate = `${q.fundingRate >= 0 ? '+' : ''}${(q.fundingRate * 100).toFixed(4)}%`;
     const left = q.nextFundingTime !== undefined ? ` / ${countdown(q.nextFundingTime - Date.now())}` : '';
-    items.push(['펀딩비 / 남은 시간', rate + left, dir(q.fundingRate)]);
+    items.push([t('funding'), rate + left, dir(q.fundingRate)]);
   }
   const sign = (q.changePercent ?? 0) > 0 ? '+' : '';
   const head =

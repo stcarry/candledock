@@ -22,6 +22,8 @@ import pandas as pd
 from data.fetcher import fetch, fetch_multi, align_to_trading_days
 from data.detector import resolve_fee, default_currency
 from utils.metrics import summarize, compute_running_metrics
+from i18n import tr
+from ._meta import no_data_error, start_adjusted_notice_multi
 
 logger = logging.getLogger(__name__)
 
@@ -81,8 +83,7 @@ def run_buy_hold(
     if latest_start > requested_start:
         # 어떤 티커 때문에 늦어졌는지 확인
         delayed_tickers = [t for t, df in dfs.items() if df.index.min() == latest_start]
-        notice_msg = f"일부 종목({', '.join(delayed_tickers)})이 요청하신 시작일({start})에 존재하지 않아, " \
-                     f"모든 종목의 백테스트 시작일을 {latest_start.strftime('%Y-%m-%d')}로 자동 조정했습니다."
+        notice_msg = start_adjusted_notice_multi(delayed_tickers, start, latest_start.strftime('%Y-%m-%d'))
         notices.append(notice_msg)
 
         # 모든 데이터프레임을 새로운 시작일 이후로 슬라이싱
@@ -122,7 +123,7 @@ def run_buy_hold(
 
         portfolio_result = {
             "ticker":        "Portfolio",
-            "name":          "종합 포트폴리오",
+            "name":          tr("종합 포트폴리오", "Combined portfolio"),
             "equity_series": portfolio_equity,
             "metrics":       portfolio_metrics,
             "trades":        [],
@@ -145,7 +146,7 @@ def run_buy_hold(
                 benchmark_ticker, bdf, total_amount, bfee, False, bcur
             )
         except Exception as e:
-            logger.warning(f"벤치마크 로드 실패 ({benchmark_ticker}): {e}")
+            logger.warning(tr(f"벤치마크 로드 실패 ({benchmark_ticker}): {e}", f"Failed to load benchmark ({benchmark_ticker}): {e}"))
 
     return {"results": results, "benchmark": benchmark, "notices": notices}
 
@@ -160,7 +161,7 @@ def _simulate_buy_hold(
 ) -> dict:
     """단일 티커 거치식 시뮬레이션"""
     if df.empty:
-        raise ValueError(f"데이터 없음: {ticker}")
+        raise ValueError(no_data_error(ticker))
 
     buy_price = float(df["BuyPrice"].iloc[0])
     fee_cost  = amount * (fee_rate / 100)
@@ -212,7 +213,7 @@ def _simulate_buy_hold(
 
     trades = [{
         "date":   df.index[0].strftime("%Y-%m-%d"),
-        "action": "매수",
+        "action": tr("매수", "Buy"),
         "price":  round(buy_price, 4),
         "shares": round(shares, 6),
         "amount": round(amount),
@@ -275,8 +276,7 @@ def run_accumulate(
     notices = []
     if latest_start > requested_start:
         delayed_tickers = [t for t, df in dfs.items() if df.index.min() == latest_start]
-        notice_msg = f"일부 종목({', '.join(delayed_tickers)})이 요청하신 시작일({start})에 존재하지 않아, " \
-                     f"모든 종목의 백테스트 시작일을 {latest_start.strftime('%Y-%m-%d')}로 자동 조정했습니다."
+        notice_msg = start_adjusted_notice_multi(delayed_tickers, start, latest_start.strftime('%Y-%m-%d'))
         notices.append(notice_msg)
         for t in dfs:
             dfs[t] = dfs[t][dfs[t].index >= latest_start]
@@ -317,7 +317,7 @@ def run_accumulate(
 
         portfolio_result = {
             "ticker":        "Portfolio",
-            "name":          "종합 포트폴리오",
+            "name":          tr("종합 포트폴리오", "Combined portfolio"),
             "equity_series": portfolio_equity,
             "metrics":       portfolio_metrics,
             "trades":        [],
@@ -341,7 +341,7 @@ def run_accumulate(
                 benchmark_ticker, bdf, total_est, bfee, False, bcur
             )
         except Exception as e:
-            logger.warning(f"벤치마크 로드 실패 ({benchmark_ticker}): {e}")
+            logger.warning(tr(f"벤치마크 로드 실패 ({benchmark_ticker}): {e}", f"Failed to load benchmark ({benchmark_ticker}): {e}"))
 
     return {"results": results, "benchmark": benchmark, "notices": notices}
 
@@ -358,7 +358,7 @@ def _simulate_accumulate(
 ) -> dict:
     """단일 티커 적립식 시뮬레이션"""
     if df.empty:
-        raise ValueError(f"데이터 없음: {ticker}")
+        raise ValueError(no_data_error(ticker))
 
     # 매수 예정일 생성 (거래일과 교차하여 실제 거래일로 snap)
     offset      = FREQ_MAP.get(frequency, "W-MON")
@@ -393,7 +393,7 @@ def _simulate_accumulate(
         total_invested += seed_amount
         trades.append({
             "date":   df.index[0].strftime("%Y-%m-%d"),
-            "action": "초기매수",
+            "action": tr("초기매수", "Initial buy"),
             "price":  round(bp, 4),
             "shares": round(new_sh, 6),
             "amount": round(seed_amount),
@@ -403,7 +403,7 @@ def _simulate_accumulate(
     for dt, row in df.iterrows():
         action_desc = ""
         if is_initial_day and seed_amount > 0:
-            action_desc = "초기매수"
+            action_desc = tr("초기매수", "Initial buy")
         is_initial_day = False
 
         # 정기 매수
@@ -415,10 +415,11 @@ def _simulate_accumulate(
             execution_trades.append({"date":dt.strftime("%Y-%m-%d"),"action":"BUY","qty":new_sh,"price":bp,"fee":fee_cost})
             shares        += new_sh
             total_invested += periodic_amount
-            action_desc   = "적립매수" if not action_desc else f"{action_desc} + 적립매수"
+            recurring_label = tr("적립매수", "Recurring buy")
+            action_desc   = recurring_label if not action_desc else f"{action_desc} + {recurring_label}"
             trades.append({
                 "date":   dt.strftime("%Y-%m-%d"),
-                "action": "적립매수",
+                "action": recurring_label,
                 "price":  round(bp, 4),
                 "shares": round(new_sh, 6),
                 "amount": round(periodic_amount),

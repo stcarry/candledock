@@ -1,4 +1,21 @@
+// Modified by CandleDock contributors. This file differs from its upstream or earlier public version.
 import { roundToTick, type Bar, type Execution, type OrderInfo, type PositionInfo, type SymbolInfo, type TradingAdapter, type TradingCallbacks } from '@funnest/charts';
+import { createT } from './i18n';
+
+const t = createT({
+  ko: {
+    limit: '지정가',
+    sellRejected: '매도 정정 거절 → 원래 가격으로 복귀',
+    buyModified: '매수 주문 정정: {price}',
+    buyCancelled: '매수 주문 취소',
+  },
+  en: {
+    limit: 'Limit',
+    sellRejected: 'Sell modification rejected → reverted to the original price',
+    buyModified: 'Buy order modified: {price}',
+    buyCancelled: 'Buy order cancelled',
+  },
+});
 
 /**
  * A fake brokerage account implementing TradingAdapter — the same interface a real site
@@ -17,8 +34,8 @@ export function createDemoAccount(bars: () => readonly Bar[], notify: (text: str
       s = {
         position: { price: at(0.985), quantity: 10, side: 'long' },
         orders: [
-          { id: `o${nextId++}`, price: at(0.97), quantity: 5, side: 'buy', label: '지정가' },
-          { id: `o${nextId++}`, price: at(1.03), quantity: 3, side: 'sell', label: '지정가' },
+          { id: `o${nextId++}`, price: at(0.97), quantity: 5, side: 'buy', label: t('limit') },
+          { id: `o${nextId++}`, price: at(1.03), quantity: 3, side: 'sell', label: t('limit') },
         ],
         live: [],
       };
@@ -74,21 +91,21 @@ export function createDemoAccount(bars: () => readonly Bar[], notify: (text: str
     },
     modifyOrder(order, price) {
       if (order.side === 'sell') {
-        notify('매도 정정 거절 → 원래 가격으로 복귀');
+        notify(t('sellRejected'));
         return false;
       }
       // Simulated broker round-trip; the chart already moved the line optimistically.
       return new Promise<boolean>((ok) =>
         setTimeout(() => {
           for (const s of state.values()) s.orders = s.orders.map((o) => (o.id === order.id ? { ...o, price } : o));
-          notify(`매수 주문 정정: ${price}`);
+          notify(t('buyModified', { price }));
           ok(true);
         }, 300),
       );
     },
     async cancelOrder(order) {
       for (const s of state.values()) s.orders = s.orders.filter((o) => o.id !== order.id);
-      notify('매수 주문 취소');
+      notify(t('buyCancelled'));
     },
   };
 }

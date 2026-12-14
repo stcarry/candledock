@@ -6,7 +6,8 @@ struct BacktestWorker {
     private static var active: [UUID:Process] = [:]
     static func terminateAll() { for process in active.values where process.isRunning { process.terminate() } }
     static func run(_ input: Data, executable: URL, dataDirectory: URL) async throws -> Data {
-        guard input.count <= 10_000_000 else { throw failure("백테스트 요청이 너무 큽니다.") }
+        guard input.count <= 10_000_000 else { throw failure(tr("백테스트 요청이 너무 큽니다.", "The backtest request is too large.")) }
+        let input = try withLanguage(input)
         let folder=FileManager.default.temporaryDirectory.appendingPathComponent("funnest-worker-"+UUID().uuidString,isDirectory:true)
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
         defer { try? FileManager.default.removeItem(at:folder) }
@@ -37,11 +38,19 @@ struct BacktestWorker {
         }
         guard status == 0 else {
             let detail=(try? String(contentsOf:errors,encoding:.utf8)) ?? ""
-            throw failure("백테스트 엔진 실행에 실패했습니다. "+String(detail.suffix(1600)))
+            throw failure(tr("백테스트 엔진 실행에 실패했습니다. ", "The backtest engine failed to run. ")+String(detail.suffix(1600)))
         }
         let attributes=try response.resourceValues(forKeys:[.fileSizeKey])
-        guard (attributes.fileSize ?? 0) <= 80_000_000 else { throw failure("결과가 너무 큽니다. 기간이나 종목 수를 줄여주세요.") }
+        guard (attributes.fileSize ?? 0) <= 80_000_000 else { throw failure(tr("결과가 너무 큽니다. 기간이나 종목 수를 줄여주세요.", "The result is too large. Shorten the period or reduce the number of tickers.")) }
         return try Data(contentsOf:response)
+    }
+    /// Makes sure the JSON written to the Python worker's stdin carries `lang` ("ko" or "en").
+    /// The web UI sends it with the message; fall back to the system language when absent.
+    private static func withLanguage(_ input: Data) throws -> Data {
+        guard var object = try JSONSerialization.jsonObject(with: input) as? [String: Any] else { return input }
+        let requested = (object["lang"] as? String)?.lowercased()
+        object["lang"] = requested.map { $0.hasPrefix("ko") ? "ko" : "en" } ?? (isKorean ? "ko" : "en")
+        return try JSONSerialization.data(withJSONObject: object)
     }
     private static func failure(_ message:String)->NSError { NSError(domain:"BacktestWorker",code:1,userInfo:[NSLocalizedDescriptionKey:message]) }
 }

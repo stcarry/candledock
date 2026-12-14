@@ -3,7 +3,13 @@ import {aggregateThreeMinuteBars} from './three-minute';
 import { aggregateCalendarBars, isCalendarResolution } from '@funnest/charts';
 import type { Bar, BarsRequest, BarsResult, ConnectionState, Datafeed, SymbolInfo, SymbolSearchResult } from '@funnest/charts';
 const INTERVALS:Record<string,string>={'1':'1m','3':'1m','5':'5m','15':'15m','30':'30m','60':'60m','1D':'1d','1W':'1d','1M':'1d'};
-const TICKERS=[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','NVIDIA'],['TSLA','Tesla'],['SPY','S&P 500 ETF'],['QQQ','Nasdaq 100 ETF'],['005930.KS','삼성전자'],['000660.KS','SK하이닉스'],['035420.KS','NAVER'],['035720.KS','카카오'],['005380.KS','현대차'],['247540.KQ','에코프로비엠']];
+import {createT,getLang,intlLocale} from '../i18n';
+const t=createT({
+  ko:{unsupportedInterval:'지원하지 않는 주기입니다.',notFound:'시세를 찾지 못했습니다.',updated:'{symbol} · Yahoo 시세{ext} · {time} 갱신',withExtended:' · 프리·애프터 포함',refreshing:'{symbol} · 시세 갱신 중…'},
+  en:{unsupportedInterval:'Unsupported timeframe.',notFound:'Could not find quotes.',updated:'{symbol} · Yahoo quotes{ext} · updated {time}',withExtended:' · incl. pre/after-hours',refreshing:'{symbol} · Refreshing quotes…'},
+});
+const TICKERS=[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','NVIDIA'],['TSLA','Tesla'],['SPY','S&P 500 ETF'],['QQQ','Nasdaq 100 ETF'],['005930.KS','삼성전자','Samsung Electronics'],['000660.KS','SK하이닉스','SK hynix'],['035420.KS','NAVER'],['035720.KS','카카오','Kakao'],['005380.KS','현대차','Hyundai Motor'],['247540.KQ','에코프로비엠','EcoPro BM']];
+const tickerName=(ko:string,en?:string)=>getLang()==='en'&&en?en:ko;
 interface YahooResult {
   timestamp?:number[]; indicators:{quote:{open:(number|null)[];high:(number|null)[];low:(number|null)[];close:(number|null)[];volume:(number|null)[]}[]};
   meta:{symbol:string;shortName?:string;longName?:string;exchangeName:string;exchangeTimezoneName:string;priceHint?:number;instrumentType?:string;regularMarketTime?:number;currency?:string;hasPrePostMarketData?:boolean;currentTradingPeriod?:CurrentTradingPeriods;tradingPeriods?:HistoricalTradingPeriods};
@@ -27,10 +33,10 @@ export class YahooDatafeed implements Datafeed {
   constructor(private readonly fetcher: typeof fetch = (...args) => fetch(...args)) {}
   private key(symbol:string,res:string,extended:boolean){return `${symbol}|${res}|${extended}`;}
   private async history(symbol:string,resolution:string,extendedHours=false) {
-    const interval=INTERVALS[resolution];if(!interval)throw new Error('지원하지 않는 주기입니다.');
+    const interval=INTERVALS[resolution];if(!interval)throw new Error(t('unsupportedInterval'));
     const extended = extendedHours && interval !== '1d';
     const {data,requestedAt}=await json<{data:{chart:{result:YahooResult[]|null;error?:{description:string}}};requestedAt:number}>(this.fetcher,`/api/history?symbol=${encodeURIComponent(symbol)}&interval=${interval}${extended ? '&extended=1' : ''}`);
-    const r=data.chart.result?.[0];if(!r)throw new Error(data.chart.error?.description??'시세를 찾지 못했습니다.');
+    const r=data.chart.result?.[0];if(!r)throw new Error(data.chart.error?.description??t('notFound'));
     const q=r.indicators.quote[0]!;
     const dailyOrIntraday=(r.timestamp??[]).flatMap((t,i)=>{
       const [open,high,low,close]=[q.open[i],q.high[i],q.low[i],q.close[i]];
@@ -51,7 +57,7 @@ export class YahooDatafeed implements Datafeed {
       .filter(({start,end})=>Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&end>start);
     const snapshot:Snapshot={symbol,resolution,bars,requestedAt,timezone,extendedHours:extended,regularSessions,...(regular?{session:{start:regular.start*1000,end:regular.end*1000}}:{})};
     this.snapshots.set(this.key(symbol,resolution,extended),snapshot);
-    this.onStatus(`${symbol} · Yahoo 시세${extended?' · 프리·애프터 포함':''} · ${new Date(requestedAt).toLocaleTimeString('ko-KR')} 갱신`);
+    this.onStatus(t('updated',{symbol,ext:extended?t('withExtended'):'',time:new Date(requestedAt).toLocaleTimeString(intlLocale())}));
     if(this.active.has(this.key(symbol,resolution,extended)))this.onSnapshot(snapshot);
     return {snapshot,meta:r.meta};
   }
@@ -72,12 +78,12 @@ export class YahooDatafeed implements Datafeed {
     const key=this.key(symbol.symbol,resolution,this.extendedHours&&supportsExtendedHours(symbol,resolution));this.active.set(key,(this.active.get(key)??0)+1);
     const cached=this.snapshots.get(key);if(cached)this.onSnapshot(cached);
     onConnection?.({status:'connected'});
-    const timer=setInterval(()=>{this.onStatus(`${symbol.symbol} · 시세 갱신 중…`);onResetCache?.();},60_000);
+    const timer=setInterval(()=>{this.onStatus(t('refreshing',{symbol:symbol.symbol}));onResetCache?.();},60_000);
     return ()=>{clearInterval(timer);const count=(this.active.get(key)??1)-1;if(count)this.active.set(key,count);else this.active.delete(key);};
   }
   async searchSymbols(query:string):Promise<SymbolSearchResult[]>{
     const q=query.trim().toLowerCase();
-    const local=TICKERS.filter(([s,n])=>!q||s!.toLowerCase().includes(q)||n!.toLowerCase().includes(q)).map(([s,n])=>info(s!,n!));
+    const local=TICKERS.filter(([s,n,e])=>!q||s!.toLowerCase().includes(q)||n!.toLowerCase().includes(q)||!!e&&e.toLowerCase().includes(q)).map(([s,n,e])=>info(s!,tickerName(n!,e)));
     if(!q)return local;
     try {
       const {data}=await json<{data:{quotes:{symbol:string;shortname?:string;longname?:string;quoteType?:string;exchDisp?:string}[]}}>(this.fetcher,`/api/search?q=${encodeURIComponent(query)}`);

@@ -20,6 +20,7 @@ import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
 import platform
+from i18n import tr
 
 # ── Toss 다크 모드 디자인 컬러 팔레트 ──────────────────
 PALETTE = [
@@ -96,7 +97,7 @@ def build_chart(
         if invested > 0:
             ax.axhline(
                 y=invested, color=INVEST_COLOR, linewidth=1.2,
-                linestyle="--", zorder=1, label="투입 원금"
+                linestyle="--", zorder=1, label=tr("투입 원금", "Invested principal")
             )
 
     # ── 각 티커 라인 ──────────────────────────
@@ -127,13 +128,13 @@ def build_chart(
         bname = benchmark.get("name", benchmark["ticker"])
         ax.plot(beq.index, beq.values,
                 color=BENCHMARK_COLOR, linewidth=1.5,
-                linestyle=":", label=f"벤치마크: {bname}", zorder=2)
+                linestyle=":", label=tr(f"벤치마크: {bname}", f"Benchmark: {bname}"), zorder=2)
         all_series.append(beq)
 
     # ── 축 포맷 ──────────────────────────────
     if currency == "KRW":
         ax.yaxis.set_major_formatter(
-            mticker.FuncFormatter(lambda x, _: f"{int(x):,}원")
+            mticker.FuncFormatter(lambda x, _: tr(f"{int(x):,}원", f"\u20a9{int(x):,}"))
         )
     else:
         ax.yaxis.set_major_formatter(
@@ -199,8 +200,11 @@ def build_table_rows(
     """
     from utils.metrics import fmt_currency, fmt_percent
 
-    headers = ["티커", "종목명", "테스트 기간", "투입 원금",
-               "최종 자산", "총 수익률", "CAGR", "MDD"]
+    headers = [
+        tr("티커", "Ticker"), tr("종목명", "Name"), tr("테스트 기간", "Test period"),
+        tr("투입 원금", "Invested principal"), tr("최종 자산", "Final value"),
+        tr("총 수익률", "Total return"), "CAGR", "MDD",
+    ]
     rows = []
     for res in results:
         m = res.get("metrics", {})

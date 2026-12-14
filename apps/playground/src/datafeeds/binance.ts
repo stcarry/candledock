@@ -1,4 +1,6 @@
+// Modified by CandleDock contributors. This file differs from its upstream or earlier public version.
 // Example exchange adapter (site/demo code — NOT part of the published library).
+import { getLang } from '../i18n';
 import {
   decimalsOf,
   ReconnectingWebSocket,
@@ -89,7 +91,7 @@ export class BinanceDatafeed implements Datafeed {
     const futures = this.market === 'usdm';
     return {
       symbol: s.symbol,
-      name: futures ? `${s.baseAsset}/${s.quoteAsset} 무기한` : `${s.baseAsset}/${s.quoteAsset}`,
+      name: futures ? `${s.baseAsset}/${s.quoteAsset}${getLang()==='ko'?' 무기한':' Perpetual'}` : `${s.baseAsset}/${s.quoteAsset}`,
       // Demo-only: Upbit's public coin logos (the library never ships images).
       logoUrl: `https://static.upbit.com/logos/${s.baseAsset}.png`,
       exchange: futures ? 'Binance Futures' : 'Binance',

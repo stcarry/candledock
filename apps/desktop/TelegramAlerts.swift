@@ -21,15 +21,15 @@ struct TelegramAlerts {
         case invalidCredentials, missing, keychain, network, rejected(Int), invalidMessage
         var errorDescription: String? {
             switch self {
-            case .invalidCredentials: "봇 토큰과 Chat ID 형식을 확인해주세요."
-            case .missing: "텔레그램 연결 정보를 먼저 저장해주세요."
-            case .keychain: "macOS 키체인에서 텔레그램 설정을 읽거나 저장하지 못했습니다."
-            case .network: "텔레그램에 연결하지 못했습니다. 인터넷 연결을 확인해주세요."
-            case .rejected(401): "텔레그램이 봇 토큰을 거부했습니다."
-            case .rejected(400), .rejected(403): "텔레그램이 전송을 거부했습니다. Chat ID와 봇의 채팅방 권한을 확인해주세요."
-            case .rejected(429): "텔레그램 전송 한도에 도달했습니다. 잠시 뒤 다시 시도해주세요."
-            case let .rejected(code): "텔레그램 전송 실패 (HTTP \(code))."
-            case .invalidMessage: "보낼 메시지의 길이를 확인해주세요."
+            case .invalidCredentials: tr("봇 토큰과 Chat ID 형식을 확인해주세요.", "Check the bot token and Chat ID format.")
+            case .missing: tr("텔레그램 연결 정보를 먼저 저장해주세요.", "Save your Telegram connection details first.")
+            case .keychain: tr("macOS 키체인에서 텔레그램 설정을 읽거나 저장하지 못했습니다.", "Could not read or save Telegram settings in the macOS Keychain.")
+            case .network: tr("텔레그램에 연결하지 못했습니다. 인터넷 연결을 확인해주세요.", "Could not connect to Telegram. Check your internet connection.")
+            case .rejected(401): tr("텔레그램이 봇 토큰을 거부했습니다.", "Telegram rejected the bot token.")
+            case .rejected(400), .rejected(403): tr("텔레그램이 전송을 거부했습니다. Chat ID와 봇의 채팅방 권한을 확인해주세요.", "Telegram rejected the message. Check the Chat ID and the bot's permissions in the chat.")
+            case .rejected(429): tr("텔레그램 전송 한도에 도달했습니다. 잠시 뒤 다시 시도해주세요.", "Telegram rate limit reached. Please try again shortly.")
+            case let .rejected(code): tr("텔레그램 전송 실패 (HTTP \(code)).", "Telegram send failed (HTTP \(code)).")
+            case .invalidMessage: tr("보낼 메시지의 길이를 확인해주세요.", "Check the length of the message to send.")
             }
         }
     }

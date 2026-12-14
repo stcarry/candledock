@@ -88,6 +88,7 @@ export { combineDatafeeds } from './datafeed/combine.js';
 export * from './custom/strategies.js';
 export { aggregateCalendarBars, calendarPeriod, isCalendarResolution } from './custom/calendar-bars.js';
 export * from './custom/definitions.js';
+export { msg as customMessage, setCustomLocale } from './custom/messages.js';
 
 export * from './custom/paper-engine.js';
 

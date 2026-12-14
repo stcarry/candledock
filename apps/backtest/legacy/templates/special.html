@@ -6,7 +6,7 @@
 <div class="page-header">
   <div style="display:flex; align-items:center; gap: var(--sp-2);">
     <div class="page-title">{{ strategy.title }}</div>
-    <span class="badge badge-blue">스페셜 전략</span>
+    <span class="badge badge-blue">{{ tr('스페셜 전략','Special Strategy') }}</span>
   </div>
   {% if strategy.description %}
   <div class="page-subtitle">{{ strategy.description }}</div>
@@ -24,20 +24,20 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
         </svg>
-        전략 파라미터 설정
+        {{ tr('전략 파라미터 설정','Strategy Parameters') }}
       </div>
 
       <!-- 공통: 티커 -->
       {% set has_ticker_weights = strategy.params | selectattr("type", "equalto", "ticker_weights") | list | length > 0 %}
       {% if not has_ticker_weights %}
       <div class="form-section">
-        <div class="form-label" style="margin-bottom: var(--sp-2);">주식 티커</div>
+        <div class="form-label" style="margin-bottom: var(--sp-2);">{{ tr('주식 티커','Ticker') }}</div>
         <div class="form-group">
           <input class="input" type="text" name="ticker"
-                 placeholder="예: TQQQ, QQQ, HYPE"
+                 placeholder="{{ tr('예: TQQQ, QQQ, HYPE','e.g. TQQQ, QQQ, HYPE') }}"
                  autocomplete="off" required />
           <label style="font-size: 11px; display:flex; align-items:center; gap:4px; margin-top:6px; color:var(--c-text-muted);">
-            <input type="checkbox" id="is-crypto-checkbox"> 코인 (Hyperliquid)
+            <input type="checkbox" id="is-crypto-checkbox"> {{ tr('코인 (Hyperliquid)','Crypto (Hyperliquid)') }}
           </label>
         </div>
       </div>
@@ -46,11 +46,11 @@
       <!-- 공통: 기간 -->
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">시작 날짜</label>
+          <label class="form-label">{{ tr('시작 날짜','Start date') }}</label>
           <input class="input" type="date" name="start_date" required />
         </div>
         <div class="form-group">
-          <label class="form-label">종료 날짜</label>
+          <label class="form-label">{{ tr('종료 날짜','End date') }}</label>
           <input class="input" type="date" name="end_date" />
         </div>
       </div>
@@ -68,22 +68,22 @@
         {% if ticker_weights_params %}
         <div class="form-section" style="margin-bottom: var(--sp-5);">
           <div class="ticker-header" style="display:flex; gap:var(--sp-2);">
-            <div class="form-label" style="flex:2; margin-bottom:0;">주식 티커</div>
-            <div class="form-label amount-col-header" style="flex:1; margin-bottom:0;">비중 (%)</div>
+            <div class="form-label" style="flex:2; margin-bottom:0;">{{ tr('주식 티커','Ticker') }}</div>
+            <div class="form-label amount-col-header" style="flex:1; margin-bottom:0;">{{ tr('비중 (%)','Weight (%)') }}</div>
             <div style="width:32px; flex-shrink:0;"></div>
           </div>
           <div class="ticker-list" id="special-ticker-list">
             <div class="ticker-row" style="display:flex; gap:var(--sp-2); align-items:center; margin-top:var(--sp-2);">
               <div class="form-group" style="flex:2; margin-bottom:0;">
-                <input class="input" type="text" name="tickers[]" placeholder="예: AAPL, HYPE" autocomplete="off" required />
+                <input class="input" type="text" name="tickers[]" placeholder="{{ tr('예: AAPL, HYPE','e.g. AAPL, HYPE') }}" autocomplete="off" required />
                 <label style="font-size: 11px; display:flex; align-items:center; gap:4px; margin-top:6px; color:var(--c-text-muted);">
-                  <input type="checkbox" class="is-crypto-checkbox"> 코인 (Hyperliquid)
+                  <input type="checkbox" class="is-crypto-checkbox"> {{ tr('코인 (Hyperliquid)','Crypto (Hyperliquid)') }}
                 </label>
               </div>
               <div class="form-group amount-input-wrap" style="flex:1; margin-bottom:0;">
-                <input class="input num" type="number" name="weights[]" placeholder="예: 40" min="0" max="100" step="0.1" required />
+                <input class="input num" type="number" name="weights[]" placeholder="{{ tr('예: 40','e.g. 40') }}" min="0" max="100" step="0.1" required />
               </div>
-              <button type="button" class="btn-icon remove-ticker hidden" onclick="removeSpecialTicker(this)" title="티커 삭제" style="flex-shrink:0; width:32px; height:32px; display:flex; align-items:center; justify-content:center; visibility:hidden;">
+              <button type="button" class="btn-icon remove-ticker hidden" onclick="removeSpecialTicker(this)" title="{{ tr('티커 삭제','Remove ticker') }}" style="flex-shrink:0; width:32px; height:32px; display:flex; align-items:center; justify-content:center; visibility:hidden;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
                   <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
                 </svg>
@@ -94,7 +94,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
-            티커 추가
+            {{ tr('티커 추가','Add ticker') }}
           </button>
         </div>
         {% endif %}
@@ -155,7 +155,7 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <polygon points="5 3 19 12 5 21 5 3"/>
       </svg>
-      백테스트 실행
+      {{ tr('백테스트 실행','Run backtest') }}
     </button>
 
   </form>
@@ -169,13 +169,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
         </svg>
-        성과 요약
+        {{ tr('성과 요약','Performance summary') }}
         <button type="button" class="btn btn-primary btn-sm" id="btn-save-portfolio" onclick="savePortfolio(event)" style="display:none; margin-left: var(--sp-2);">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
             <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
           </svg>
-          포트폴리오로 저장
+          {{ tr('포트폴리오로 저장','Save as portfolio') }}
         </button>
         <span class="badge badge-grey" id="result-period-badge"
               style="margin-left: auto; font-weight:400;"></span>
@@ -186,14 +186,14 @@
     <!-- 차트 -->
     <div class="chart-container" id="chart-container">
       <div class="chart-header">
-        <div class="chart-title" id="chart-title">자산 가치 추이</div>
+        <div class="chart-title" id="chart-title">{{ tr('자산 가치 추이','Asset value over time') }}</div>
         <div style="display:flex; gap: var(--sp-2);">
           <button type="button" class="btn btn-secondary btn-sm" onclick="downloadChart()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            이미지 저장
+            {{ tr('이미지 저장','Save image') }}
           </button>
         </div>
       </div>
@@ -202,8 +202,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
           </svg>
-          <div class="empty-state-title">아직 실행 결과가 없어요</div>
-          <div class="empty-state-desc">위에서 조건을 설정하고 백테스트를 실행해주세요</div>
+          <div class="empty-state-title">{{ tr('아직 실행 결과가 없어요','No results yet') }}</div>
+          <div class="empty-state-desc">{{ tr('위에서 조건을 설정하고 백테스트를 실행해주세요','Set your conditions above and run the backtest') }}</div>
         </div>
       </div>
     </div>
@@ -215,14 +215,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
           </svg>
-          성과 요약 수치
+          {{ tr('성과 요약 수치','Performance metrics') }}
         </span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCSV()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          요약 CSV 다운로드
+          {{ tr('요약 CSV 다운로드','Download summary CSV') }}
         </button>
       </div>
       <div class="table-wrap" id="result-table-wrap"></div>
@@ -237,14 +237,14 @@
             <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
             <line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
-          일별 백테스트 상세 기록 (Daily History)
+          {{ tr('일별 백테스트 상세 기록 (Daily History)','Daily backtest history') }}
         </span>
         <button type="button" class="btn btn-primary btn-sm" onclick="downloadDailyCSV()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          일별 데이터 CSV 다운로드
+          {{ tr('일별 데이터 CSV 다운로드','Download daily data CSV') }}
         </button>
       </div>
       <div id="daily-table-wrap">
@@ -396,7 +396,7 @@
         }
       } catch (err) {
         console.error(err);
-        showError('서버와 통신 중 오류가 발생했습니다.');
+        showError({{ tr('서버와 통신 중 오류가 발생했습니다.', 'An error occurred while communicating with the server.')|tojson }});
       } finally {
         setLoading(runBtn, false);
       }

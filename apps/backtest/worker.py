@@ -14,6 +14,7 @@ os.environ.setdefault('MPLCONFIGDIR',str(STORE/'matplotlib'))
 # Import can print third party notices. Never contaminate the IPC JSON stream.
 with contextlib.redirect_stdout(sys.stderr):
     import app as legacy_app
+from i18n import set_lang, get_lang, tr
 legacy_app.PORTFOLIO_FILE=str(STORE/'portfolios.json')
 legacy_app.DASHBOARD_FILE=str(STORE/'dashboard_history.json')
 
@@ -57,8 +58,15 @@ def simulator(fn):
 general._simulate_buy_hold=simulator(general._simulate_buy_hold)
 general._simulate_accumulate=simulator(general._simulate_accumulate)
 def tracked(fn,label,module=None):
+    # label is resolved while a request is served (never at import time): the language is only known then.
+    # It is a plain string, a (ko,en) tuple, or a zero-argument callable returning the label.
+    def current_label():
+        if callable(label):return label()
+        if isinstance(label,tuple):return tr(*label)
+        return label
     def run(*args,**kwargs):
         outcome=fn(*args,**kwargs)
+        prefix=current_label()
         items=list(outcome.get('results',[]))
         if module and module.__name__.endswith('.v2_ma'):items+=module.REVIEW_RESULTS
         for item in items:
@@ -68,14 +76,15 @@ def tracked(fn,label,module=None):
             prices=item.get('_chart_data')
             if prices is None and df is not None:prices=price_rows(df)
             if not prices:continue
-            reviews.append({'ticker':ticker,'name':label+' · '+item.get('name',ticker),'source_name':item.get('name',''),'chart_data':prices,'chart_basis':'engine-input','currency':item.get('currency',df.attrs.get('currency','USD') if df is not None else 'USD'),'trades':item.get('execution_trades',item.get('trades',[])),'daily_data':item.get('daily_data',[])})
+            reviews.append({'ticker':ticker,'name':prefix+' · '+item.get('name',ticker),'source_name':item.get('name',''),'chart_data':prices,'chart_basis':'engine-input','currency':item.get('currency',df.attrs.get('currency','USD') if df is not None else 'USD'),'trades':item.get('execution_trades',item.get('trades',[])),'daily_data':item.get('daily_data',[])})
         return outcome
     return run
-general.run_buy_hold=tracked(general.run_buy_hold,'거치식')
-general.run_accumulate=tracked(general.run_accumulate,'적립식')
+general.run_buy_hold=tracked(general.run_buy_hold,('거치식','Lump-sum'))
+general.run_accumulate=tracked(general.run_accumulate,('적립식','Recurring (DCA)'))
 for strategy in discover_special_strategies():
     module=load_special_strategy_module(strategy['id'])
-    module.run=tracked(module.run,strategy['title'],module)
+    # Title comes from the strategy module at call time, so it follows the request language.
+    module.run=tracked(module.run,(lambda module=module,fallback=strategy['id']:getattr(module,'STRATEGY_TITLE',fallback)),module)
 
 def attach_prices(body):
     if not isinstance(body,dict) or not body.get('ok'):return body
@@ -90,12 +99,15 @@ def attach_prices(body):
 ALLOWED=re.compile(r'^/api/(?:backtest/(?:general|compare|special/[A-Za-z][A-Za-z0-9_]*)|portfolios(?:/[A-Za-z0-9_-]+)?|dashboard/(?:data|parse|add|delete|export)|ticker/info)$')
 async def request(payload):
     from urllib.parse import urlsplit
+    # The desktop shell sends the UI language ('ko' | 'en') with every request. Set it before anything else
+    # so that every message, template and chart produced below follows it (default: ko).
+    set_lang(payload.get('lang') if isinstance(payload,dict) else None)
     parsed=urlsplit(str(payload.get('path','')))
     method=str(payload.get('method','GET')).upper()
     if parsed.scheme or parsed.netloc or not ALLOWED.fullmatch(parsed.path) or method not in ('GET','POST','DELETE'):
-        return {'status':400,'body':{'error':'허용되지 않은 백테스트 요청입니다.'}}
+        return {'status':400,'body':{'error':tr('허용되지 않은 백테스트 요청입니다.','This backtest request is not allowed.')}}
     data=payload.get('body') or ''
-    if not isinstance(data,str) or len(data.encode())>10_000_000:return {'status':413,'body':{'error':'요청이 너무 큽니다.'}}
+    if not isinstance(data,str) or len(data.encode())>10_000_000:return {'status':413,'body':{'error':tr('요청이 너무 큽니다.','The request is too large.')}}
     frames.clear();reviews.clear()
     sent=[];received=False
     async def receive():
@@ -112,10 +124,13 @@ async def request(payload):
     except ValueError:body={'text':raw.decode()}
     return {'status':status,'body':attach_prices(body)}
 
-def build_web(target):
+def build_web(target,lang=None):
+    # Static pages are rendered once per language (`lang`: 'ko' default | 'en'); the shell serves the matching build.
     from jinja2 import Environment,FileSystemLoader,select_autoescape
     from strategies.special import discover_special_strategies
+    set_lang(lang)
     env=Environment(loader=FileSystemLoader(LEGACY/'templates'),autoescape=select_autoescape())
+    env.globals['tr']=tr;env.globals['get_lang']=get_lang
     strategies=discover_special_strategies()
     pages=[('general.html','general.html',{'current_page':'general','active_strategy':'buyhold'}),('compare.html','compare.html',{'current_page':'compare'}),('portfolios.html','portfolios.html',{'current_page':'portfolios'}),('dashboard.html','dashboard.html',{'current_page':'dashboard'})]
     pages += [('special.html',f"special-{s['id']}.html",{'current_page':f"special_{s['id']}",'strategy':s}) for s in strategies]
@@ -128,10 +143,11 @@ def build_web(target):
         html=html.replace('"/static/','"static/')
         for remote,local in [('https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css','flatpickr.min.css'),('https://npmcdn.com/flatpickr/dist/themes/dark.css','dark.css'),('https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ko.js','ko.js'),('https://cdn.jsdelivr.net/npm/flatpickr','flatpickr.min.js'),('https://cdn.jsdelivr.net/npm/chart.js@4','chart.umd.js')]:
             html=html.replace(remote,'static/vendor/'+local)
-        html=html.replace('</head>','<script>window.__funnestBacktest=true;</script></head>')
+        # The ko and en builds sit in sibling folders (backtest/, backtest-en/). Send the viewer to the one that matches the stored app language.
+        html=html.replace('</head>','<script>window.__funnestBacktest=true;(function(){var s;try{s=localStorage.getItem("candledock-lang")}catch(e){}var w=String(s||navigator.language||"en").toLowerCase().indexOf("ko")===0?"ko":"en",h=document.documentElement.lang==="en"?"en":"ko";if(w!==h){var u=location.href.replace(new RegExp("/backtest(-en)?/"),w==="en"?"/backtest-en/":"/backtest/");if(u!==location.href)location.replace(u)}})();</script></head>')
         html=html.replace('</body>','<script src="integration.js"></script></body>')
-        html=html.replace('<span class="sidebar-logo-text">Backtest</span>','<span class="sidebar-logo-text">Funnest Backtest</span>')
-        html=html.replace('<span class="sidebar-logo-badge">Beta</span>','<span class="sidebar-logo-badge">일봉</span>')
+        html=html.replace('<span class="sidebar-logo-text">Backtest</span>','<span class="sidebar-logo-text">CandleDock Backtest</span>')
+        html=html.replace('<span class="sidebar-logo-badge">Beta</span>','<span class="sidebar-logo-badge">'+tr('일봉','Daily')+'</span>')
         (target/name).write_text(html)
     shutil.copy2(ROOT/'integration.js',target/'integration.js')
 
@@ -141,7 +157,8 @@ if __name__=='__main__':
             fcntl.flock(lock,fcntl.LOCK_EX)
             initialize_store()
             if len(sys.argv)>1 and sys.argv[1]=='--build-web':
-                build_web(Path(sys.argv[2]));out={'ok':True}
+                # usage: worker.py --build-web <target-dir> [ko|en]
+                build_web(Path(sys.argv[2]),sys.argv[3] if len(sys.argv)>3 else None);out={'ok':True}
             else:
                 try:out=asyncio.run(request(json.loads(sys.stdin.buffer.read(10_000_001))))
                 except Exception as error:out={'status':500,'body':{'error':str(error)}}

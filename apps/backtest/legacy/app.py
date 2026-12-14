@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
 from dotenv import load_dotenv
 from strategies.special import discover_special_strategies, load_special_strategy_module
+from i18n import tr, get_lang
 
 # Desktop: credentials are never loaded from a nearby .env file.
 APP_ENV = os.getenv("APP_ENV", "development")
@@ -57,6 +58,9 @@ app.mount(
     name="static",
 )
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+# Language helpers for templates: {{ tr('한글', 'English') }} / {{ get_lang() }} (evaluated per request).
+templates.env.globals["tr"] = tr
+templates.env.globals["get_lang"] = get_lang
 
 
 def nav_context() -> dict:
@@ -151,7 +155,10 @@ async def api_dashboard_parse(request: Request):
         date = body.get("date", "")
         result = parse_message(text, date or None)
         if not result:
-            return {"error": "인식할 수 없는 메시지 형식입니다. [Laore_VR] 또는 [TICKER 현재 상태] 형식의 메시지를 붙여넣어 주세요."}
+            return {"error": tr(
+                "인식할 수 없는 메시지 형식입니다. [Laore_VR] 또는 [TICKER 현재 상태] 형식의 메시지를 붙여넣어 주세요.",
+                "Unrecognized message format. Paste a message in the [Laore_VR] or [TICKER 현재 상태] format.",
+            )}
         return {"ok": True, "parsed": result}
     except Exception as e:
         return {"error": str(e)}
@@ -167,7 +174,7 @@ async def api_dashboard_add(request: Request):
         ticker = record.get("ticker", "")
 
         if not strategy or not ticker:
-            return {"error": "전략과 티커 정보가 필요합니다"}
+            return {"error": tr("전략과 티커 정보가 필요합니다", "Strategy and ticker information is required")}
 
         data = _load_dashboard()
         if strategy not in data:
@@ -271,7 +278,7 @@ async def api_save_portfolio(request: Request):
         body = await request.json()
         name = body.get("name", "").strip()
         if not name:
-            return {"error": "포트폴리오 이름을 입력해주세요"}
+            return {"error": tr("포트폴리오 이름을 입력해주세요", "Please enter a portfolio name")}
 
         # 데이터 디렉토리 존재 확인
         os.makedirs(os.path.dirname(PORTFOLIO_FILE), exist_ok=True)
@@ -289,7 +296,7 @@ async def api_save_portfolio(request: Request):
         return {"ok": True, "id": new_pf["id"]}
     except Exception as e:
         logger.exception("포트폴리오 저장 중 서버 오류")
-        return {"error": f"서버 오류: {str(e)}"}
+        return {"error": tr(f"서버 오류: {str(e)}", f"Server error: {str(e)}")}
 
 @app.delete("/api/portfolios/{pf_id}")
 async def api_delete_portfolio(pf_id: str):
@@ -328,7 +335,7 @@ async def api_backtest_general(request: Request):
     try:
         body = await request.json()
     except Exception:
-        return {"error": "JSON 파싱 실패"}
+        return {"error": tr("JSON 파싱 실패", "Failed to parse JSON")}
 
     # ── 파라미터 파싱 ──────────────────────────
     strategy_type = body.get("strategy_type", "buyhold")
@@ -338,12 +345,12 @@ async def api_backtest_general(request: Request):
     tickers = [t for t in tickers if t.strip()]
 
     if not tickers:
-        return {"error": "티커를 입력해주세요"}
+        return {"error": tr("티커를 입력해주세요", "Please enter a ticker")}
 
     start_date = body.get("start_date", "")
     end_date   = body.get("end_date", "")
     if not start_date or not end_date:
-        return {"error": "날짜를 입력해주세요"}
+        return {"error": tr("날짜를 입력해주세요", "Please enter dates")}
 
     fee_raw    = body.get("fee_rate")
     fee_rate   = float(fee_raw) if fee_raw not in (None, "", "null") else None
@@ -369,7 +376,11 @@ async def api_backtest_general(request: Request):
         amounts.append(0.0)
     amounts = amounts[:len(tickers)]
 
-    strategy_name = "거치식 (Buy & Hold)" if strategy_type == "buyhold" else "적립식 (Accumulate)"
+    strategy_name = (
+        tr("거치식 (Buy & Hold)", "Lump-sum (Buy & Hold)")
+        if strategy_type == "buyhold"
+        else tr("적립식 (Accumulate)", "Recurring / DCA (Accumulate)")
+    )
 
     try:
         # ── 백테스트 실행 ──────────────────────────
@@ -459,7 +470,7 @@ async def api_backtest_special(strategy_id: str, request: Request):
     try:
         body = await request.json()
     except Exception:
-        return {"error": "JSON 파싱 실패"}
+        return {"error": tr("JSON 파싱 실패", "Failed to parse JSON")}
 
     # 필수 파라미터 검증
     ticker = body.get("ticker", "")
@@ -467,16 +478,16 @@ async def api_backtest_special(strategy_id: str, request: Request):
         ticker = ticker.strip()
 
     if not ticker and not body.get("tickers_data"):
-        return {"error": "티커를 입력해주세요"}
+        return {"error": tr("티커를 입력해주세요", "Please enter a ticker")}
 
     if not body.get("start_date") or not body.get("end_date"):
-        return {"error": "날짜를 입력해주세요"}
+        return {"error": tr("날짜를 입력해주세요", "Please enter dates")}
 
     # 전략 모듈 동적 로드
     try:
         module = load_special_strategy_module(strategy_id)
     except ModuleNotFoundError:
-        return {"error": f"전략을 찾을 수 없습니다: {strategy_id}"}
+        return {"error": tr(f"전략을 찾을 수 없습니다: {strategy_id}", f"Strategy not found: {strategy_id}")}
 
     strategy_title = getattr(module, "STRATEGY_TITLE", strategy_id)
 
@@ -527,7 +538,7 @@ async def api_backtest_special(strategy_id: str, request: Request):
 def _representative_compare_result(run_result: dict, label: str) -> dict:
     results = run_result.get("results", [])
     if not results:
-        raise ValueError("결과가 없습니다")
+        raise ValueError(tr("결과가 없습니다", "No results"))
 
     result = next((r for r in results if r.get("ticker") == "Portfolio"), results[0]).copy()
     result["metrics"] = result.get("metrics", {}).copy()
@@ -540,7 +551,7 @@ def _representative_compare_result(run_result: dict, label: str) -> dict:
 def _format_compare_tickers(tickers: list[str]) -> str:
     clean = [t.strip().upper() for t in tickers if t.strip()]
     if len(clean) > 1:
-        return "포트폴리오(" + ", ".join(clean) + ")"
+        return tr("포트폴리오(", "Portfolio(") + ", ".join(clean) + ")"
     return clean[0] if clean else ""
 
 
@@ -552,16 +563,16 @@ async def api_backtest_compare(request: Request):
     try:
         body = await request.json()
     except Exception:
-        return {"error": "JSON 파싱 실패"}
+        return {"error": tr("JSON 파싱 실패", "Failed to parse JSON")}
 
     start_date = body.get("start_date", "")
     end_date = body.get("end_date", "")
     items = body.get("items", [])
 
     if not start_date or not end_date:
-        return {"error": "날짜를 입력해주세요"}
+        return {"error": tr("날짜를 입력해주세요", "Please enter dates")}
     if not isinstance(items, list) or len(items) < 2:
-        return {"error": "비교 대상은 2개 이상 추가해주세요"}
+        return {"error": tr("비교 대상은 2개 이상 추가해주세요", "Add at least 2 items to compare")}
 
     combined_results = []
     notices = []
@@ -575,7 +586,7 @@ async def api_backtest_compare(request: Request):
         tickers = [t.strip().upper() for t in tickers if t and t.strip()]
 
         if not tickers:
-            return {"error": f"{idx}번째 비교 대상의 티커를 입력해주세요"}
+            return {"error": tr(f"{idx}번째 비교 대상의 티커를 입력해주세요", f"Please enter a ticker for comparison item #{idx}")}
 
         try:
             if strategy_type == "buyhold":
@@ -583,7 +594,7 @@ async def api_backtest_compare(request: Request):
                 if len(amounts) < len(tickers):
                     amounts.extend([0.0] * (len(tickers) - len(amounts)))
                 if all(a <= 0 for a in amounts):
-                    return {"error": f"{idx}번째 거치식 전략의 매입금액을 입력해주세요"}
+                    return {"error": tr(f"{idx}번째 거치식 전략의 매입금액을 입력해주세요", f"Please enter the purchase amount for lump-sum item #{idx}")}
 
                 run_result = run_buy_hold(
                     tickers=tickers,
@@ -596,14 +607,14 @@ async def api_backtest_compare(request: Request):
                     benchmark_ticker=None,
                     currency=item.get("currency", "auto"),
                 )
-                label = f"거치식 — {_format_compare_tickers(tickers)}"
+                label = f"{tr('거치식', 'Lump-sum')} — {_format_compare_tickers(tickers)}"
 
             elif strategy_type == "accumulate":
                 amounts = [float(a or 0) for a in amounts]
                 if len(amounts) < len(tickers):
                     amounts.extend([0.0] * (len(tickers) - len(amounts)))
                 if all(a <= 0 for a in amounts):
-                    return {"error": f"{idx}번째 적립식 전략의 1회차 적립금액을 입력해주세요"}
+                    return {"error": tr(f"{idx}번째 적립식 전략의 1회차 적립금액을 입력해주세요", f"Please enter the first-installment amount for recurring item #{idx}")}
 
                 run_result = run_accumulate(
                     tickers=tickers,
@@ -618,7 +629,7 @@ async def api_backtest_compare(request: Request):
                     benchmark_ticker=None,
                     currency=item.get("currency", "auto"),
                 )
-                label = f"적립식 — {_format_compare_tickers(tickers)}"
+                label = f"{tr('적립식', 'Recurring')} — {_format_compare_tickers(tickers)}"
 
             elif strategy_type.startswith("special_"):
                 strategy_id = strategy_type.removeprefix("special_")
@@ -655,7 +666,7 @@ async def api_backtest_compare(request: Request):
                     run_result = {
                         "results": [{
                             "ticker": "Portfolio",
-                            "name": "종합 포트폴리오",
+                            "name": tr("종합 포트폴리오", "Overall Portfolio"),
                             "equity_series": portfolio_equity,
                             "metrics": summarize(portfolio_equity, total_invested, currency),
                             "daily_data": portfolio_daily,
@@ -669,22 +680,26 @@ async def api_backtest_compare(request: Request):
                 label = f"{strategy_title} — {_format_compare_tickers(tickers)}"
 
             else:
-                return {"error": f"{idx}번째 비교 대상의 전략을 선택해주세요"}
+                return {"error": tr(f"{idx}번째 비교 대상의 전략을 선택해주세요", f"Please select a strategy for comparison item #{idx}")}
 
             notices.extend(run_result.get("notices", []))
             combined_results.append(_representative_compare_result(run_result, label))
         except ModuleNotFoundError:
-            return {"error": f"{idx}번째 스페셜 전략을 찾을 수 없습니다"}
+            return {"error": tr(f"{idx}번째 스페셜 전략을 찾을 수 없습니다", f"Special strategy for comparison item #{idx} not found")}
         except Exception as e:
             logger.exception("전략 비교 실행 오류")
-            return {"error": f"{idx}번째 비교 대상 실행 실패: {str(e)}"}
+            return {"error": tr(f"{idx}번째 비교 대상 실행 실패: {str(e)}", f"Comparison item #{idx} failed to run: {str(e)}")}
 
     currencies = {r.get("currency", "USD") for r in combined_results}
     if len(currencies) > 1:
-        return {"error": "서로 다른 통화 결과는 한 그래프에서 비교할 수 없습니다. 통화 표시를 동일하게 맞춰주세요."}
+        return {"error": tr(
+            "서로 다른 통화 결과는 한 그래프에서 비교할 수 없습니다. 통화 표시를 동일하게 맞춰주세요.",
+            "Results in different currencies cannot be compared on one chart. Set the currency display to the same currency.",
+        )}
 
     out_currency = combined_results[0].get("currency", "USD")
-    chart_b64 = build_chart(combined_results, "전략 비교", out_currency)
+    compare_title = tr("전략 비교", "Strategy Comparison")
+    chart_b64 = build_chart(combined_results, compare_title, out_currency)
     table_headers, table_rows = build_table_rows(combined_results, out_currency)
 
     # 날짜별 각 전략의 자산 가치를 정렬한 일별 비교 데이터 구성
@@ -715,7 +730,7 @@ async def api_backtest_compare(request: Request):
             for r in combined_results
         ],
         "daily_data": compare_daily,
-        "title": "전략 비교",
+        "title": compare_title,
         "currency": out_currency,
         "notices": notices,
     }

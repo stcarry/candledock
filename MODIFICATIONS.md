@@ -23,8 +23,13 @@ The upstream npm release workflow was removed from this edition. The `@funnest/*
 - `apps/playground/multi.html`
 - `apps/playground/react.html`
 - `apps/playground/server/market-api.mjs`
+- `apps/playground/src/datafeeds/binance.ts`
+- `apps/playground/src/demo-account.ts`
 - `apps/playground/src/legacy-review.ts`
 - `apps/playground/src/main.ts`
+- `apps/playground/src/mock-datafeed.ts`
+- `apps/playground/src/react-demo.tsx`
+- `apps/playground/src/site/market-bar.ts`
 - `apps/playground/src/site/status-bar.ts`
 - `apps/playground/src/style.css`
 - `apps/playground/src/telegram-alerts.ts`

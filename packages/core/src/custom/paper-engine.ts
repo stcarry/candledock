@@ -1,3 +1,4 @@
+import { msg } from './messages.js';
 import type { Bar } from '../types.js';
 import { pineEma } from './strategies.js';
 
@@ -110,7 +111,7 @@ function validateStrategy(spec: StrategySpec): void {
   if (!spec || typeof spec !== 'object') throw new Error('A strategy is required.');
   if (spec.kind === 'macd' || spec.kind === 'macd-risk') {
     [spec.fast, spec.slow, spec.signal].forEach(validatePeriod);
-    if(spec.kind==='macd-risk'&&(!positive(spec.takeProfitPct)||!positive(spec.stopLossPct)||spec.stopLossPct>=100||spec.takeProfitPct>=100))throw Error('익절·손절 비율은 0보다 크고100보다 작아야 합니다.');
+    if(spec.kind==='macd-risk'&&(!positive(spec.takeProfitPct)||!positive(spec.stopLossPct)||spec.stopLossPct>=100||spec.takeProfitPct>=100))throw Error(msg('익절·손절 비율은 0보다 크고100보다 작아야 합니다.','Take-profit and stop-loss percentages must be greater than 0 and less than 100.'));
   } else if (spec.kind === 'rules') {
     for (const rule of [spec.entry, spec.exit]) {
       if (!rule || !['gt', 'lt', 'crossAbove', 'crossBelow'].includes(rule.op)) throw new Error('Unknown rule operator.');
@@ -228,7 +229,7 @@ export function executePaperOrder(account: PaperAccount, side: 'buy' | 'sell', q
         return reject('New exposure would exceed one times account equity.');
       }
     } else if (Math.abs(next)*price/options.leverage>equity+tolerance) {
-      return reject('주문 증거금과 수수료를 충당할 예수금이 부족합니다.');
+      return reject(msg('주문 증거금과 수수료를 충당할 예수금이 부족합니다.','Not enough cash to cover the order margin and fee.'));
     }
   }
   const grossProfit = closing * (price - account.position.averagePrice) * Math.sign(previous);
@@ -261,7 +262,7 @@ export function executePaperTarget(account: PaperAccount, target: TargetPosition
     || !finite(options.allocationPct) || options.allocationPct < 0 || options.allocationPct > 100 || !validCosts(options)) {
     return { account, fills: [], errors: ['Target, price, time, allocation and execution costs must be valid.'] };
   }
-  if(options.sizing&&(!['allocation','quantity','amount'].includes(options.sizing.mode)||!positive(options.sizing.value)||(options.sizing.mode==='allocation'&&options.sizing.value>100)))return {account,fills:[],errors:['유효한 주문 수량·금액·비중을 입력해주세요.']};
+  if(options.sizing&&(!['allocation','quantity','amount'].includes(options.sizing.mode)||!positive(options.sizing.value)||(options.sizing.mode==='allocation'&&options.sizing.value>100)))return {account,fills:[],errors:[msg('유효한 주문 수량·금액·비중을 입력해주세요.','Enter a valid order quantity, amount or allocation.')]};
   const desired = target < 0 && !options.allowShort ? 0 : target;
   const previous = Math.sign(account.position.quantity);
   if (previous === desired) return { account, fills: [] };
@@ -289,7 +290,7 @@ export function executePaperTarget(account: PaperAccount, target: TargetPosition
 
 /** Quote-currency amount is execution notional, excluding separately charged fees. */
 export function executePaperSizedOrder(account:PaperAccount,side:'buy'|'sell',sizing:OrderSizing,price:number,time:number,options:PaperExecutionOptions):PaperOrderResult {
-  if(!positive(sizing.value)||!['quantity','amount'].includes(sizing.mode))return {account,error:'유효한 수량 또는 금액을 입력해주세요.'};
+  if(!positive(sizing.value)||!['quantity','amount'].includes(sizing.mode))return {account,error:msg('유효한 수량 또는 금액을 입력해주세요.','Enter a valid quantity or amount.')};
   const executionPrice=price*(1+(side==='buy'?1:-1)*options.slippageBps/10000);
   return executePaperOrder(account,side,sizing.mode==='amount'?sizing.value/executionPrice:sizing.value,price,time,options);
 }
@@ -316,7 +317,7 @@ export function runBacktest(bars: readonly Bar[], options: BacktestOptions): Bac
     || !validCosts(options) || !finite(options.from) || !finite(options.to) || options.from > options.to) {
     throw new Error('Backtest capital, allocation, costs and inclusive interval must be valid finite values.');
   }
-  if(options.sizing&&(!['allocation','quantity','amount'].includes(options.sizing.mode)||!positive(options.sizing.value)||(options.sizing.mode==='allocation'&&options.sizing.value>100)))throw Error('유효한 주문 수량·금액·비중을 입력해주세요.');
+  if(options.sizing&&(!['allocation','quantity','amount'].includes(options.sizing.mode)||!positive(options.sizing.value)||(options.sizing.mode==='allocation'&&options.sizing.value>100)))throw Error(msg('유효한 주문 수량·금액·비중을 입력해주세요.','Enter a valid order quantity, amount or allocation.'));
   const supplied = options.targets;
   if (supplied && (supplied.length !== bars.length || Array.from(supplied).some(value => value !== -1 && value !== 0 && value !== 1))) {
     throw new Error('Strategy targets must contain exactly one -1, 0 or 1 per source bar.');

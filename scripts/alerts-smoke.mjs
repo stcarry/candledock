@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
-const page=await browser.newPage({viewport:{width:1200,height:800}});
+const page=await browser.newPage({locale:'ko-KR',viewport:{width:1200,height:800}});
 await page.clock.install();
 let count=380, fail=false;
 const start=Date.now()-5*86_400_000;

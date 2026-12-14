@@ -1,3 +1,4 @@
+import { msg } from './messages.js';
 import type { Bar } from '../types.js';
 import { createPaperAccount, executePaperOrder, type PaperAccount, type PaperFill, type TargetPosition } from './paper-engine.js';
 
@@ -44,7 +45,7 @@ export function validateFuturesSettings(s:FuturesSettings):void {
     ||!['both','long','short'].includes(s.direction)||![s.feeBps,s.slippageBps].every(x=>Number.isFinite(x)&&x>=0&&x<=500)
     ||![s.stopLossPct,s.takeProfitPct,s.trailingPct,s.trailingActivationPct,s.partialTriggerPct].every(x=>Number.isFinite(x)&&x>=0&&x<100)
     ||!Number.isFinite(s.partialClosePct)||s.partialClosePct<=0||s.partialClosePct>=100) {
-    throw Error('증거금은 양수, 롱·숏 배수는 1~125, 비용은 0~500bp, 가격 조건은 0 이상 100% 미만이어야 합니다. 분할 비율은 0% 초과 100% 미만입니다.');
+    throw Error(msg('증거금은 양수, 롱·숏 배수는 1~125, 비용은 0~500bp, 가격 조건은 0 이상 100% 미만이어야 합니다. 분할 비율은 0% 초과 100% 미만입니다.','Margin must be positive, long/short leverage 1–125, costs 0–500 bp, and price conditions at least 0 and below 100%. Split ratios must be above 0% and below 100%.'));
   }
 }
 export function futuresMetrics(account:FuturesAccount,mark:number) {
@@ -80,7 +81,7 @@ export function futuresLiquidationPrice(account:FuturesAccount):number|null {
 }
 function trade(account:FuturesAccount,side:1|-1,quantity:number,price:number,time:number,plan:FuturesSettings,leverage:number,reason:string):TradeResult {
   const result=executePaperOrder(account.paper,side===1?'buy':'sell',quantity,price,time,{...plan,leverage,allowShort:true,reason});
-  if(!result.fill)return {account,fills:[],error:result.error??'모의 주문을 체결하지 못했습니다.'};
+  if(!result.fill)return {account,fills:[],error:result.error??msg('모의 주문을 체결하지 못했습니다.','The simulated order could not be filled.')};
   const fill={...result.fill,id:'futures-'+result.fill.id};
   return {account:{paper:result.account,position:result.account.position.quantity?account.position:null},fills:[fill]};
 }
@@ -108,7 +109,7 @@ export function reduceFuturesLimit(
   const position=account.position;
   const quantity=account.paper.position.quantity;
   if(!position||position.openedAt!==order.openedAt||Math.sign(quantity)!==-order.target)return {account,fills:[]};
-  if(!Number.isFinite(order.quantity)||order.quantity<=0)return {account,fills:[],error:'청산 수량을 확인해주세요.'};
+  if(!Number.isFinite(order.quantity)||order.quantity<=0)return {account,fills:[],error:msg('청산 수량을 확인해주세요.','Check the quantity to close.')};
   return trade(account,order.target,Math.min(order.quantity,Math.abs(quantity)),price,time,
     {...position.plan,slippageBps:0},position.leverage,'limit-exit');
 }
@@ -117,22 +118,22 @@ export function reverseFuturesPosition(
   account:FuturesAccount,price:number,time:number,settings:FuturesSettings,reservedMargin=0,
 ):TradeResult {
   const quantity=account.paper.position.quantity;
-  if(!account.position||!quantity)return {account,fills:[],error:'전환할 포지션이 없습니다.'};
+  if(!account.position||!quantity)return {account,fills:[],error:msg('전환할 포지션이 없습니다.','There is no position to reverse.')};
   validateFuturesSettings(settings);
   const target=quantity>0?-1:1;
   const side=target===1?'long':'short';
   if(settings.direction!=='both'&&settings.direction!==side){
-    return {account,fills:[],error:'주문 설정에서 반대 방향을 허용해주세요.'};
+    return {account,fills:[],error:msg('주문 설정에서 반대 방향을 허용해주세요.','Allow the opposite direction in the order settings.')};
   }
   const closing=reduce(account,100,price,time,target===1?'reverse-long':'reverse-short');
   if(closing.error)return closing;
   const leverage=target===1?settings.longLeverage:settings.shortLeverage;
   const opening=trade(closing.account,target,Math.abs(quantity),price,time,settings,leverage,side+'-entry');
   const entry=opening.fills[0];
-  if(!entry)return {account,fills:[],error:opening.error??'반대 포지션을 열지 못했습니다.'};
+  if(!entry)return {account,fills:[],error:opening.error??msg('반대 포지션을 열지 못했습니다.','Could not open the opposite position.')};
   opening.account.position={plan:{...settings},leverage,openedAt:time,peak:entry.price,partialDone:false};
   if(futuresMetrics(opening.account,price).available+1e-8<reservedMargin){
-    return {account,fills:[],error:'미체결 주문 증거금을 제외하면 반대 포지션에 필요한 예수금이 부족합니다.'};
+    return {account,fills:[],error:msg('미체결 주문 증거금을 제외하면 반대 포지션에 필요한 예수금이 부족합니다.','After reserving margin for open orders, there is not enough cash for the opposite position.')};
   }
   return {account:opening.account,fills:[...closing.fills,entry]};
 }
@@ -142,15 +143,15 @@ export function futuresOrder(account:FuturesAccount,action:FuturesAction,price:n
   const {target}=action;
   if(target===0) {
     const percent=action.percent??100;
-    if(!Number.isFinite(percent)||percent<=0||percent>100)return {account,fills:[],error:'청산 비율은 0% 초과 100% 이하여야 합니다.'};
+    if(!Number.isFinite(percent)||percent<=0||percent>100)return {account,fills:[],error:msg('청산 비율은 0% 초과 100% 이하여야 합니다.','The close ratio must be above 0% and at most 100%.')};
     return reduce(account,percent,price,time,percent===100?'exit':'partial-manual');
   }
   const adding=target===currentSide;
   if(adding&&!action.limit)return {account,fills:[]};
   validateFuturesSettings(settings);
-  if(settings.direction===(target===1?'short':'long')&&action.limit)return {account,fills:[],error:'허용 방향에 맞는 주문을 선택해주세요.'};
+  if(settings.direction===(target===1?'short':'long')&&action.limit)return {account,fills:[],error:msg('허용 방향에 맞는 주문을 선택해주세요.','Choose an order that matches the allowed direction.')};
   const leverage=target===1?settings.longLeverage:settings.shortLeverage;
-  if(adding&&account.position?.leverage!==leverage)return {account,fills:[],error:'추가 진입은 현재 포지션과 같은 배수가 필요합니다.'};
+  if(adding&&account.position?.leverage!==leverage)return {account,fills:[],error:msg('추가 진입은 현재 포지션과 같은 배수가 필요합니다.','Adding to a position requires the same leverage as the current position.')};
   const closing=adding?{account,fills:[]}:reduce(account,100,price,time,target===1?'reverse-long':'reverse-short',action.limit);
   if(closing.error)return closing;
   if(settings.direction===(target===1?'short':'long'))return closing;
@@ -184,8 +185,8 @@ export function setFuturesPositionExits(
   account:FuturesAccount,patch:FuturesPositionExitPatch,referencePrice:number,time:number,
 ):FuturesAccount {
   const position=account.position;
-  if(!position)throw Error('설정할 포지션이 없습니다.');
-  if(!Number.isFinite(time)||time<position.openedAt)throw Error('설정 시간을 확인해주세요.');
+  if(!position)throw Error(msg('설정할 포지션이 없습니다.','There is no position to configure.'));
+  if(!Number.isFinite(time)||time<position.openedAt)throw Error(msg('설정 시간을 확인해주세요.','Check the configured time.'));
   const side=Math.sign(account.paper.position.quantity);
   const exits={...position.exits};
   let changed=false;
@@ -193,12 +194,12 @@ export function setFuturesPositionExits(
     const price=patch[kind];
     if(price===undefined||price===fixedExitPrice(account,kind,Infinity))continue;
     if(price!==null){
-      if(!Number.isFinite(price)||price<=0)throw Error('익절가·손절가는 0보다 커야 합니다.');
-      if(!Number.isFinite(referencePrice)||referencePrice<=0)throw Error('최근 체결가를 확인할 수 없습니다.');
+      if(!Number.isFinite(price)||price<=0)throw Error(msg('익절가·손절가는 0보다 커야 합니다.','Take-profit and stop-loss prices must be greater than 0.'));
+      if(!Number.isFinite(referencePrice)||referencePrice<=0)throw Error(msg('최근 체결가를 확인할 수 없습니다.','The latest fill price is unavailable.'));
       const direction=side*exitDirection(kind);
       if(direction*(price-referencePrice)<=0){
-        const label=kind==='takeProfit'?'익절가':'손절가';
-        throw Error(`${label}는 최근 체결가보다 ${direction>0?'높아야':'낮아야'} 합니다.`);
+        const label=kind==='takeProfit'?msg('익절가','Take-profit price'):msg('손절가','Stop-loss price');
+        throw Error(msg(`${label}는 최근 체결가보다 ${direction>0?'높아야':'낮아야'} 합니다.`,`${label} must be ${direction>0?'above':'below'} the latest fill price.`));
       }
     }
     exits[kind]=price===null?null:{price,placedAt:time};

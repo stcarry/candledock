@@ -4,7 +4,7 @@ const browser=await chromium.launch({executablePath:'/Applications/Google Chrome
 const base=Date.UTC(2026,10,20), initial=base+380*60_000+30_000;
 async function workerIdle(page){for(let i=0;i<100;i++){if(!page.workers().length)return;await new Promise(r=>setTimeout(r,20));}throw Error('strategy worker did not settle');}
 async function setup(){
- const page=await browser.newPage({viewport:{width:1440,height:1000}});await page.clock.install({time:new Date(initial)});
+ const page=await browser.newPage({locale:'ko-KR',viewport:{width:1440,height:1000}});await page.clock.install({time:new Date(initial)});
  let count=381,requestedAt=initial,offline=false;
  await page.route('**/api/**',async route=>{
   if(offline){await route.fulfill({status:502,json:{error:'offline'}});return;}

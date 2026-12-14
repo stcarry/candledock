@@ -23,7 +23,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Use **Backtest** for MACD, rule-based, or JavaScript strategies. To add an indicator, open **지표 표시 → 수식 지표 추가** and enter a formula such as `sma(20)`, `(high + low) / 2`, or `ema(close, 12) - ema(close, 26)`. Formulas are stored locally with the chart layout. Integrations can also supply TypeScript indicator definitions through `indicatorDefinitions`.
+Use **Backtest** for MACD, rule-based, or JavaScript strategies. To add an indicator, open **Indicators → Add formula indicator** (**지표 표시 → 수식 지표 추가** in Korean) and enter a formula such as `sma(20)`, `(high + low) / 2`, or `ema(close, 12) - ema(close, 26)`. Formulas are stored locally with the chart layout. Integrations can also supply TypeScript indicator definitions through `indicatorDefinitions`.
 
 To build the app on macOS 14 or newer, install the Xcode command-line tools and use a Python virtual environment.
 
@@ -42,6 +42,7 @@ FUNNEST_BUILD_PYTHON="$PWD/.venv/bin/python" apps/desktop/build.sh
 - Positions, open orders and fills on the chart, with drag-to-modify orders.
 - Mouse and touch: pinch zoom, long-press crosshair, inertial scrolling.
 - Speaks your user's language: English, or Korean for a Korean browser, with matching up/down colors.\
+  The CandleDock app itself (toolbar, paper trading, backtest, alerts, native menus) ships in both languages too; the button next to the theme switch changes it.\
   Korean market defaults when it's Korean: KST, KRX sessions and tick sizes, red-up / blue-down.
 - No exchange code inside.\
   Connect any exchange or broker through one `Datafeed` interface.

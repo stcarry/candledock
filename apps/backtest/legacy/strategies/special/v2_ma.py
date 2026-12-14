@@ -5,50 +5,64 @@ import pandas as pd
 import numpy as np
 from data.fetcher import fetch
 from utils.metrics import summarize, compute_running_metrics
+from i18n import tr
+from .._meta import lazy_strategy_attrs
 
 logger = logging.getLogger(__name__)
 
-STRATEGY_TITLE = "V2 이평선 + 모멘텀"
-STRATEGY_DESCRIPTION = (
-    "단기/장기 이동평균선 교차와 200일 평균 모멘텀을 결합한 자산 배분 전략입니다. "
-    "종목별 투자 비중(%)을 설정하여 매월 초에 다이내믹하게 리밸런싱합니다."
-)
+def strategy_title() -> str:
+    return tr("V2 이평선 + 모멘텀", "V2 Moving Averages + Momentum")
 
-STRATEGY_PARAMS = [
-    {
-        "name": "initial_capital",
-        "label": "초기 투자 금액",
-        "type": "number",
-        "default": 10000000,
-        "required": True,
-        "hint": "초기 투자 금액 (예: 10000000)",
-        "min": 1,
-    },
-    {
-        "name": "short_ma",
-        "label": "단기 이평선",
-        "type": "number",
-        "default": 5,
-        "required": True,
-        "hint": "단기 이동평균선 일수",
-        "min": 1,
-    },
-    {
-        "name": "long_ma",
-        "label": "장기 이평선",
-        "type": "number",
-        "default": 20,
-        "required": True,
-        "hint": "장기 이동평균선 일수",
-        "min": 1,
-    },
-    {
-        "name": "tickers",
-        "label": "종목 및 비중",
-        "type": "ticker_weights",
-        "required": True,
-    }
-]
+
+def strategy_description() -> str:
+    return tr(
+        "단기/장기 이동평균선 교차와 200일 평균 모멘텀을 결합한 자산 배분 전략입니다. "
+        "종목별 투자 비중(%)을 설정하여 매월 초에 다이내믹하게 리밸런싱합니다.",
+        "An asset allocation strategy that combines short/long moving average crossovers with 200-day average momentum. "
+        "Set a target weight (%) per ticker and the portfolio is rebalanced dynamically at the start of each month.",
+    )
+
+
+def strategy_params() -> list:
+    return [
+        {
+            "name": "initial_capital",
+            "label": tr("초기 투자 금액", "Initial investment"),
+            "type": "number",
+            "default": 10000000,
+            "required": True,
+            "hint": tr("초기 투자 금액 (예: 10000000)", "Initial investment amount (e.g. 10000000)"),
+            "min": 1,
+        },
+        {
+            "name": "short_ma",
+            "label": tr("단기 이평선", "Short moving average"),
+            "type": "number",
+            "default": 5,
+            "required": True,
+            "hint": tr("단기 이동평균선 일수", "Number of days for the short moving average"),
+            "min": 1,
+        },
+        {
+            "name": "long_ma",
+            "label": tr("장기 이평선", "Long moving average"),
+            "type": "number",
+            "default": 20,
+            "required": True,
+            "hint": tr("장기 이동평균선 일수", "Number of days for the long moving average"),
+            "min": 1,
+        },
+        {
+            "name": "tickers",
+            "label": tr("종목 및 비중", "Tickers and weights"),
+            "type": "ticker_weights",
+            "required": True,
+        }
+    ]
+
+
+# STRATEGY_TITLE / STRATEGY_DESCRIPTION / STRATEGY_PARAMS 는 호출 시점의 언어로 계산된다 (strategies/_meta.py 참고).
+__getattr__ = lazy_strategy_attrs(globals())
 
 def run(params: dict) -> dict:
     initial_capital = float(params.get("initial_capital", 10000000))
@@ -61,7 +75,7 @@ def run(params: dict) -> dict:
     if not tickers_data:
         ticker = params.get("ticker", "").strip().upper()
         if not ticker:
-            raise ValueError("종목이 설정되지 않았습니다.")
+            raise ValueError(tr("종목이 설정되지 않았습니다.", "No ticker has been set."))
         tickers_data = [{"ticker": ticker, "weight": 100.0}]
 
     fix_rate = 0.1
@@ -70,7 +84,7 @@ def run(params: dict) -> dict:
 
     total_weights = sum(float(item["weight"]) for item in tickers_data)
     if total_weights == 0:
-        raise ValueError("투자 비중의 합이 0일 수 없습니다.")
+        raise ValueError(tr("투자 비중의 합이 0일 수 없습니다.", "The sum of the investment weights cannot be 0."))
 
     stock_dfs = {}
     invest_list = []
@@ -85,7 +99,7 @@ def run(params: dict) -> dict:
         try:
             df = fetch(ticker, start_date, end_date, "open")
         except Exception as e:
-            logger.warning(f"{ticker} 데이터 조회 실패: {e}")
+            logger.warning(tr(f"{ticker} 데이터 조회 실패: {e}", f"Failed to fetch data for {ticker}: {e}"))
             continue
 
         if df.empty:
@@ -110,7 +124,10 @@ def run(params: dict) -> dict:
         df.dropna(inplace=True)
 
         if df.empty:
-            notices.append(f"{ticker}의 데이터가 부족하여 분석에서 제외되었습니다. 시작일을 늦추거나 더 긴 데이터가 필요합니다.")
+            notices.append(tr(
+                f"{ticker}의 데이터가 부족하여 분석에서 제외되었습니다. 시작일을 늦추거나 더 긴 데이터가 필요합니다.",
+                f"{ticker} was excluded from the analysis because it has too little data. Move the start date later or provide a longer history.",
+            ))
             continue
 
         stock_dfs[ticker] = df
@@ -126,13 +143,13 @@ def run(params: dict) -> dict:
         })
 
     if not stock_dfs:
-        raise ValueError("분석 가능한 종목 데이터가 없습니다.")
+        raise ValueError(tr("분석 가능한 종목 데이터가 없습니다.", "No ticker data available for analysis."))
 
     # 공통 거래일 추출 (가장 짧은 기간을 가진 종목에 맞추거나 교집합 사용)
     # 여기서는 모든 티커가 공통으로 존재하는 날짜를 대상으로 함
     common_index = sorted(list(set.intersection(*[set(df.index) for df in stock_dfs.values()])))
     if not common_index:
-        raise ValueError("모든 종목의 공통 거래일이 존재하지 않습니다.")
+        raise ValueError(tr("모든 종목의 공통 거래일이 존재하지 않습니다.", "The tickers have no trading days in common."))
 
     remain_money = initial_capital
     portfolio_equity = []
@@ -281,7 +298,7 @@ def run(params: dict) -> dict:
     daily_data = compute_running_metrics(daily_data, df.index[0])
 
     if not portfolio_equity:
-        raise ValueError("백테스트 결과가 생성되지 않았습니다.")
+        raise ValueError(tr("백테스트 결과가 생성되지 않았습니다.", "The backtest produced no results."))
 
     equity_series = pd.Series(
         [val for _, val in portfolio_equity],
@@ -290,14 +307,14 @@ def run(params: dict) -> dict:
     )
 
     metrics = summarize(equity_series, initial_capital, first_currency)
-    metrics["name"] = "V2 이평선 + 모멘텀"
+    metrics["name"] = strategy_title()
 
     global REVIEW_RESULTS
     REVIEW_RESULTS = [{"ticker":t,"name":stock_dfs[t].attrs.get("name",t),"trades":journal} for t,journal in journals.items()]
     return {
         "results": [{
             "ticker": "Portfolio",
-            "name": "포트폴리오",
+            "name": tr("포트폴리오", "Portfolio"),
             "equity_series": equity_series,
             "metrics": metrics,
             "daily_data": daily_data,

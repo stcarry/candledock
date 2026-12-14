@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
-const page=await browser.newPage();
+const page=await browser.newPage({locale:'ko-KR'});
 await page.route('**/api/history?**',async route=>{
  if(new URL(route.request().url()).searchParams.get('symbol')==='MSFT')await new Promise(r=>setTimeout(r,150));
  const first=Date.UTC(2025,0,1),prices=Array(381).fill(100);

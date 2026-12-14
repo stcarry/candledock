@@ -15,7 +15,8 @@
     "test:site": "pnpm --filter site build && node scripts/screenshots-site.mjs",
     "release": "node scripts/release.mjs",
     "og": "node scripts/og.mjs",
-    "readme:media": "node scripts/readme-media.mjs"
+    "readme:media": "node scripts/readme-media.mjs",
+    "test:i18n": "node scripts/i18n-smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

@@ -3,7 +3,7 @@ import Foundation
 struct MarketAPI {
     enum RequestError: LocalizedError {
         case invalidRequest
-        var errorDescription: String? { "지원하지 않는 시세 요청입니다." }
+        var errorDescription: String? { tr("지원하지 않는 시세 요청입니다.", "Unsupported market data request.") }
     }
     static func endpoint(for path: String) throws -> URL {
         guard let components = URLComponents(string: path), components.scheme == nil,
@@ -37,7 +37,7 @@ struct MarketAPI {
         let (data, response) = try await URLSession.shared.data(for:request)
         guard let http = response as? HTTPURLResponse else { throw RequestError.invalidRequest }
         guard http.statusCode == 200 else {
-            return ["status":502, "body":["error":"Yahoo 응답 \(http.statusCode)"]]
+            return ["status":502, "body":["error":tr("Yahoo 응답 \(http.statusCode)", "Yahoo responded \(http.statusCode)")]]
         }
         let json = try JSONSerialization.jsonObject(with:data)
         return ["status":200, "body":["requestedAt":requestedAt, "data":json]]

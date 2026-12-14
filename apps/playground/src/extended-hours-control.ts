@@ -1,6 +1,12 @@
 import type {TradingChart} from '@funnest/charts-ui';
 import {supportsExtendedHours} from './datafeeds/extended-hours';
 import type {YahooDatafeed} from './datafeeds/yahoo';
+import {createT} from './i18n';
+
+const t = createT({
+  ko: {title:'미국 주식 프리마켓과 애프터마켓 봉 표시',unavailable:'지원되는 미국 주식의 분봉·시간봉에서 사용할 수 있습니다.',failed:'장외 시세 설정을 바꾸지 못했습니다. 시세 연결을 확인해주세요.'},
+  en: {title:'Show pre-market and after-hours bars for US stocks',unavailable:'Available on intraday (minute/hour) charts of supported US stocks.',failed:'Could not change the extended-hours setting. Check your data connection.'},
+});
 
 export const EXTENDED_HOURS_KEY = 'fnc-extended-hours';
 
@@ -21,7 +27,7 @@ export function mountExtendedHours(widget: TradingChart, feed: YahooDatafeed, to
     const enabled = available && feed.extendedHours;
     button.disabled = !available || loading || switching;
     button.setAttribute('aria-pressed',String(enabled));
-    button.title = available ? '미국 주식 프리마켓과 애프터마켓 봉 표시' : '지원되는 미국 주식의 분봉·시간봉에서 사용할 수 있습니다.';
+    button.title = available ? t('title') : t('unavailable');
     legend.hidden = !enabled;
   }
 
@@ -40,7 +46,7 @@ export function mountExtendedHours(widget: TradingChart, feed: YahooDatafeed, to
       if (chart.symbolInfo?.symbol === symbol.symbol && chart.currentResolution === resolution) {
         await widget.setSymbol(symbol.symbol,resolution).catch(() => {});
       }
-      toast('장외 시세 설정을 바꾸지 못했습니다. 시세 연결을 확인해주세요.');
+      toast(t('failed'));
     } finally {
       switching = false;
       sync();
