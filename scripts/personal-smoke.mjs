@@ -10,10 +10,10 @@ await page.addInitScript(()=>{
 });
 await page.goto('http://127.0.0.1:4328/?symbol=AAPL');
 await page.waitForFunction(()=>window.chart?.bars.length>365,{},{timeout:45_000});
-await page.waitForFunction(()=>window.chart.getIndicators().length===2);
+await page.waitForFunction(()=>window.chart.getIndicators().length===4); // MACD 전략, 커스텀 5종 MA, BB, RSI
 console.log('loaded',await page.evaluate(()=>({symbol:chart.symbolInfo.symbol,bars:chart.bars.length,indicators:chart.getIndicators()})));
 assert.equal(await page.evaluate(()=>testNotifications.length),0,'initial history must never alert');
-await page.click('#macd-toggle');assert.equal(await page.evaluate(()=>chart.getIndicators().find(c=>c.type==='macd-strategy').visible),false);
+await page.click('#indicator-visibility summary');await page.click('#macd-toggle');assert.equal(await page.evaluate(()=>chart.getIndicators().find(c=>c.type==='macd-strategy').visible),false);
 await page.click('#macd-toggle');assert.equal(await page.evaluate(()=>chart.getIndicators().find(c=>c.type==='macd-strategy').visible),true);
 await page.click('#notifications');
 assert.equal(await page.getAttribute('#notifications','aria-pressed'),'true');
