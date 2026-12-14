@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}백테스트{% endblock %} — Backtest</title>
+  <link rel="stylesheet" href="/static/css/toss.css?v=16" />
+
+  <!-- Flatpickr (날짜 선택 & 직접 타이핑 개선) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/dark.css">
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="app-layout">
+
+  <!-- ═══════ SIDEBAR ═══════ -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <!-- 차트 아이콘 -->
+        <div class="sidebar-logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <span class="sidebar-logo-text">Backtest</span>
+        <span class="sidebar-logo-badge">Beta</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+
+      <!-- 실시간 대시보드 -->
+      <div class="nav-section">
+        <div class="nav-section-label">실시간 현황</div>
+        <a href="/dashboard"
+           class="nav-item {% if current_page == 'dashboard' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          전략 대시보드
+        </a>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 단일 백테스트 -->
+      <div class="nav-section">
+        <div class="nav-section-label">단일 백테스트</div>
+
+        <!-- 일반 전략 (그룹) -->
+        <div class="nav-group {% if current_page == 'general' %}open{% endif %}" id="nav-general">
+          <button class="nav-group-toggle" onclick="toggleNavGroup('nav-general')">
+            <svg class="icon-main" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+            일반 전략
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="nav-group-children">
+            <a href="/general?type=buyhold"
+               class="nav-item nav-item-sub {% if current_page == 'general' and active_strategy != 'accumulate' %}active{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              거치식 (Buy &amp; Hold)
+            </a>
+            <a href="/general?type=accumulate"
+               class="nav-item nav-item-sub {% if current_page == 'general' and active_strategy == 'accumulate' %}active{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              적립식 (Accumulate)
+            </a>
+          </div>
+        </div>
+
+        <!-- 스페셜 전략 (그룹) -->
+        {% if special_strategies %}
+        <div class="nav-group {% if 'special_' in current_page %}open{% endif %}" id="nav-special">
+          <button class="nav-group-toggle" onclick="toggleNavGroup('nav-special')">
+            <svg class="icon-main" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+            스페셜 전략
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="nav-group-children">
+            {% for s in special_strategies %}
+            <a href="/special/{{ s.id }}"
+               class="nav-item nav-item-sub {% if current_page == 'special_' + s.id %}active{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+              {{ s.title }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 전략 비교 -->
+      <div class="nav-section">
+        <div class="nav-section-label">비교 분석</div>
+        <a href="/compare"
+           class="nav-item {% if current_page == 'compare' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          전략 비교 백테스트
+        </a>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 나의 포트폴리오 -->
+      <div class="nav-section">
+        <div class="nav-section-label">개인 설정</div>
+        <a href="/portfolios"
+           class="nav-item {% if current_page == 'portfolios' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          나의 포트폴리오
+        </a>
+      </div>
+
+    </nav>
+
+    <!-- ═══════ 다크모드 토글 ═══════ -->
+    <div class="sidebar-theme-toggle">
+      <button class="theme-btn" id="theme-light" onclick="setTheme('light')" title="라이트 모드">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <span>Light</span>
+      </button>
+      <button class="theme-btn" id="theme-dark" onclick="setTheme('dark')" title="다크 모드">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <span>Dark</span>
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ═══════ MAIN ═══════ -->
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+</div>
+
+<!-- 포트폴리오 저장 모달 -->
+<div id="modal-container" class="modal-overlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">포트폴리오 저장</h3>
+    </div>
+    <div class="modal-body">
+      <label class="form-label" style="margin-bottom:var(--sp-2)">포트폴리오 이름을 입력해주세요</label>
+      <input type="text" id="modal-input" class="input" placeholder="나의 포트폴리오">
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button type="button" class="btn btn-primary" id="modal-confirm-btn">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 범용 컨펌 모달 -->
+<div id="confirm-modal-container" class="modal-overlay" onclick="if(event.target===this) closeConfirmModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title" id="confirm-modal-title">확인</h3>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-modal-message" style="color:var(--c-text-body); line-height:1.6;"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeConfirmModal()">취소</button>
+      <button type="button" class="btn btn-danger" id="confirm-modal-btn">확인</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ko.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // 모든 date 타입 인풋에 flatpickr 적용 (모바일은 네이티브, 데스크탑은 flatpickr)
+    flatpickr('input[type="date"]', {
+      locale: "ko",
+      allowInput: true, // 직접 타이핑 허용!
+      dateFormat: "Y-m-d",
+      disableMobile: false
+    });
+  });
+</script>
+
+<script src="/static/js/main.js?v=17"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

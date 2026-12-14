@@ -1,0 +1,324 @@
+{% extends "layout.html" %}
+
+{% block title %}일반 전략{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">일반 전략 백테스트</div>
+  <div class="page-subtitle">거치식(Buy &amp; Hold) 또는 적립식(Accumulate) 전략으로 과거 수익률을 분석합니다</div>
+</div>
+
+<div class="page-body">
+
+  <!-- ─── 입력 폼 ─── -->
+  <form id="backtest-form" autocomplete="off">
+
+    <!-- 전략 타입 선택 -->
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--sp-5);">
+        <div class="card-title" style="margin-bottom:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+          전략 설정
+        </div>
+        <div class="seg-control" id="strategy-tabs">
+          <button type="button" class="seg-btn active" data-type="buyhold" onclick="switchStrategy('buyhold')">
+            거치식
+          </button>
+          <button type="button" class="seg-btn" data-type="accumulate" onclick="switchStrategy('accumulate')">
+            적립식
+          </button>
+        </div>
+      </div>
+
+      <!-- 티커 입력 -->
+      <div class="form-section">
+        <!-- 컬럼 헤더 -->
+        <div class="ticker-header">
+          <div class="form-label" style="flex:2; margin-bottom:0;">주식 티커</div>
+          <div class="form-label amount-col-header" style="flex:1; margin-bottom:0;" id="amount-col-label">매입금액</div>
+          <div style="width:32px; flex-shrink:0;"></div>
+        </div>
+
+        <div class="ticker-list" id="ticker-list">
+          <div class="ticker-row" data-index="0">
+            <div class="form-group" style="flex:2; margin-bottom:0;">
+              <input class="input" type="text" name="tickers[]" placeholder="예: AAPL, 005930, QQQ"
+                     autocomplete="off" data-index="0" />
+              <label style="font-size: 11px; display:flex; align-items:center; gap:4px; margin-top:6px; color:var(--c-text-muted);">
+                <input type="checkbox" class="is-crypto-checkbox"> 코인 (Hyperliquid)
+              </label>
+            </div>
+            <div class="form-group amount-input-wrap" style="flex:1; margin-bottom:0;">
+              <input class="input num" type="number" name="amounts[]"
+                     placeholder="예: 5,000,000" min="0" step="1" data-index="0" />
+            </div>
+            <!-- 삭제 버튼: 2개 이상일 때만 표시 -->
+            <button type="button" class="btn-icon remove-ticker hidden" data-index="0"
+                    onclick="removeTicker(0)" title="티커 삭제">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm mt-2" id="add-ticker" onclick="addTicker()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          티커 추가 (포트폴리오 비교)
+        </button>
+        <div class="text-caption mt-2" id="multi-ticker-hint" style="display:none">
+          복수 티커 입력 시 각 종목의 성과를 비교하고, 합산된 <b>종합 포트폴리오</b> 성과를 함께 계산합니다.
+        </div>
+      </div>
+
+      <!-- 기간 설정 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">시작 날짜</label>
+          <input class="input" type="date" name="start_date" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">종료 날짜</label>
+          <input class="input" type="date" name="end_date"
+                 value="{{ today }}" required />
+        </div>
+      </div>
+
+      <!-- 거치식 필드 (금액은 티커별 행에 입력) -->
+      <div id="fields-buyhold"></div>
+
+      <!-- 적립식 필드 (1회차 적립금액은 티커별 행에 입력) -->
+      <div id="fields-accumulate" class="hidden">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">초기 시드 (선택)</label>
+            <input class="input num" type="number" name="seed_amount"
+                   placeholder="초기 거치 금액 — 없으면 0" min="0" step="1" />
+            <div class="text-caption mt-2">전체 시드를 티커 수로 균등 배분합니다</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">매수 주기</label>
+            <select class="select" name="frequency">
+              <option value="1D">매일</option>
+              <option value="1W" selected>1주 1회</option>
+              <option value="2W">2주 1회</option>
+              <option value="4W">4주 1회 (월 1회)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 고급 설정 (아코디언) -->
+      <div class="advanced-header" id="advanced-header" onclick="toggleAdvanced()">
+        <div class="advanced-header-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+          </svg>
+          고급 설정
+        </div>
+        <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </div>
+      <div class="advanced-body" id="advanced-body">
+        <div class="advanced-inner">
+
+          <!-- 거래 수수료율 -->
+          <div class="advanced-row">
+            <div class="form-group">
+              <label class="form-label">거래 수수료율 (%)</label>
+              <input class="input num" type="number" name="fee_rate"
+                     placeholder="미입력 시 국내 0.015 / 미국 0.1 자동 적용"
+                     step="0.001" min="0" max="5" />
+              <div class="text-caption mt-2">비워두면 티커 국적에 따라 자동 적용됩니다</div>
+            </div>
+          </div>
+
+          <!-- 매수 가격 기준 -->
+          <div class="advanced-row">
+            <div class="form-group">
+              <label class="form-label">매수 가격 기준</label>
+              <select class="select" name="price_basis">
+                <option value="open" selected>당일 시가</option>
+                <option value="close">당일 종가</option>
+                <option value="prev_close">전일 종가</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">통화 표시</label>
+              <select class="select" name="currency">
+                <option value="auto" selected>자동 (티커 국적 기준)</option>
+                <option value="KRW">KRW (원)</option>
+                <option value="USD">USD (달러)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 배당금 재투자 -->
+          <div class="toggle-wrap">
+            <div>
+              <div class="toggle-label">배당금 재투자</div>
+              <span class="toggle-label-sub">배당금을 즉시 재매수에 활용합니다 (기본값: OFF)</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" name="reinvest_dividend" id="toggle-dividend" />
+              <div class="toggle-track"></div>
+            </label>
+          </div>
+
+          <!-- 벤치마크 비교 -->
+          <div>
+            <div class="toggle-wrap" style="margin-bottom: var(--sp-2);">
+              <div>
+                <div class="toggle-label">벤치마크 비교</div>
+                <span class="toggle-label-sub">동일 기간 지수와 수익률을 비교합니다 (기본값: OFF)</span>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" name="use_benchmark" id="toggle-benchmark"
+                       onchange="toggleBenchmarkSelect()" />
+                <div class="toggle-track"></div>
+              </label>
+            </div>
+            <div id="benchmark-select" class="hidden">
+              <select class="select" name="benchmark_ticker">
+                <option value="^GSPC">S&amp;P 500 (^GSPC)</option>
+                <option value="^IXIC">NASDAQ (^IXIC)</option>
+                <option value="^KS11">KOSPI (^KS11)</option>
+                <option value="^KQ11">KOSDAQ (^KQ11)</option>
+                <option value="custom">직접 입력</option>
+              </select>
+              <input class="input hidden" type="text" name="benchmark_custom"
+                     id="benchmark-custom" placeholder="티커 직접 입력 (예: SPY)" style="margin-top: var(--sp-2);" />
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 실행 버튼 -->
+    <button type="submit" class="btn btn-primary btn-xl btn-full" id="run-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+      백테스트 실행
+    </button>
+
+  </form>
+
+  <!-- ─── 결과 영역 ─── -->
+  <div class="result-section mt-6" id="result-section">
+
+    <!-- 지표 카드 -->
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+        </svg>
+        성과 요약
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-portfolio" onclick="savePortfolio(event)" style="display:none; margin-left: var(--sp-2);">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          포트폴리오로 저장
+        </button>
+        <span class="badge badge-grey" id="result-period-badge" style="margin-left: auto; font-weight:400;"></span>
+      </div>
+      <div class="metrics-grid" id="metrics-grid">
+        <!-- JS로 채워짐 -->
+      </div>
+    </div>
+
+    <!-- 차트 -->
+    <div class="chart-container" id="chart-container">
+      <div class="chart-header">
+        <div class="chart-title" id="chart-title">자산 가치 추이</div>
+        <div style="display:flex; gap: var(--sp-2);">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-download-chart" onclick="downloadChart()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            이미지 저장
+          </button>
+        </div>
+      </div>
+      <div class="chart-body" id="chart-body">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+          </svg>
+          <div class="empty-state-title">아직 실행 결과가 없어요</div>
+          <div class="empty-state-desc">위에서 조건을 설정하고 백테스트를 실행해주세요</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 성과 요약 테이블 -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span style="display:flex; align-items:center; gap: var(--sp-2);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
+          </svg>
+          성과 요약 수치
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCSV()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          요약 CSV 다운로드
+        </button>
+      </div>
+      <div class="table-wrap" id="result-table-wrap">
+        <!-- JS로 채워짐 -->
+      </div>
+    </div>
+
+    <!-- 일별 시계열 상세 데이터 -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span style="display:flex; align-items:center; gap: var(--sp-2);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          일별 백테스트 상세 기록 (Daily History)
+        </span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadDailyCSV()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          일별 데이터 CSV 다운로드
+        </button>
+      </div>
+      <div id="daily-table-wrap">
+        <!-- JS로 채워짐 -->
+      </div>
+    </div>
+
+  </div><!-- /result-section -->
+
+</div><!-- /page-body -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 오늘 날짜 자동 입력
+  document.querySelector('[name="end_date"]').value = new Date().toISOString().slice(0, 10);
+
+  // URL 파라미터로 전략 타입 초기화
+  const urlParams = new URLSearchParams(window.location.search);
+  const initType = urlParams.get('type') || 'buyhold';
+  switchStrategy(initType);
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+# Modified by CandleDock contributors. This file differs from its upstream or earlier public version.
+node_modules
+dist
+coverage
+*.log
+.DS_Store
+test-results
+playwright-report
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# Demo symbol logos are third-party trademarks: downloaded by scripts/fetch-logos.mjs, never committed.
+apps/*/public/logos/
+.release
+
+.vercel
+.env*
+.cache
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+apps/playground/dist-desktop/
+
+# Local configuration and legacy backtest state
+.mcp.json
+__pycache__/
+*.pyc
+apps/backtest/legacy/data/portfolios.json
+apps/backtest/legacy/data/dashboard_history.json
+.venv/

@@ -1,0 +1,406 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ strategy.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex; align-items:center; gap: var(--sp-2);">
+    <div class="page-title">{{ strategy.title }}</div>
+    <span class="badge badge-blue">스페셜 전략</span>
+  </div>
+  {% if strategy.description %}
+  <div class="page-subtitle">{{ strategy.description }}</div>
+  {% endif %}
+</div>
+
+<div class="page-body">
+
+  <!-- ─── 입력 폼 ─── -->
+  <form id="special-form" autocomplete="off">
+    <input type="hidden" name="strategy_id" value="{{ strategy.id }}" />
+
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+        전략 파라미터 설정
+      </div>
+
+      <!-- 공통: 티커 -->
+      {% set has_ticker_weights = strategy.params | selectattr("type", "equalto", "ticker_weights") | list | length > 0 %}
+      {% if not has_ticker_weights %}
+      <div class="form-section">
+        <div class="form-label" style="margin-bottom: var(--sp-2);">주식 티커</div>
+        <div class="form-group">
+          <input class="input" type="text" name="ticker"
+                 placeholder="예: TQQQ, QQQ, HYPE"
+                 autocomplete="off" required />
+          <label style="font-size: 11px; display:flex; align-items:center; gap:4px; margin-top:6px; color:var(--c-text-muted);">
+            <input type="checkbox" id="is-crypto-checkbox"> 코인 (Hyperliquid)
+          </label>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- 공통: 기간 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">시작 날짜</label>
+          <input class="input" type="date" name="start_date" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">종료 날짜</label>
+          <input class="input" type="date" name="end_date" />
+        </div>
+      </div>
+
+      <!-- 동적: 전략별 파라미터 -->
+      {% if strategy.params %}
+      <div style="border-top: 1px solid var(--c-border); margin: var(--sp-5) 0 0; padding-top: var(--sp-5);">
+
+        {# select 필드는 풀 너비, number/text는 2열 그리드 #}
+        {% set number_params = strategy.params | selectattr("type", "ne", "select") | selectattr("type", "ne", "ticker_weights") | list %}
+        {% set select_params = strategy.params | selectattr("type", "equalto", "select") | list %}
+        {% set ticker_weights_params = strategy.params | selectattr("type", "equalto", "ticker_weights") | list %}
+
+        {# ticker_weights 렌더링 #}
+        {% if ticker_weights_params %}
+        <div class="form-section" style="margin-bottom: var(--sp-5);">
+          <div class="ticker-header" style="display:flex; gap:var(--sp-2);">
+            <div class="form-label" style="flex:2; margin-bottom:0;">주식 티커</div>
+            <div class="form-label amount-col-header" style="flex:1; margin-bottom:0;">비중 (%)</div>
+            <div style="width:32px; flex-shrink:0;"></div>
+          </div>
+          <div class="ticker-list" id="special-ticker-list">
+            <div class="ticker-row" style="display:flex; gap:var(--sp-2); align-items:center; margin-top:var(--sp-2);">
+              <div class="form-group" style="flex:2; margin-bottom:0;">
+                <input class="input" type="text" name="tickers[]" placeholder="예: AAPL, HYPE" autocomplete="off" required />
+                <label style="font-size: 11px; display:flex; align-items:center; gap:4px; margin-top:6px; color:var(--c-text-muted);">
+                  <input type="checkbox" class="is-crypto-checkbox"> 코인 (Hyperliquid)
+                </label>
+              </div>
+              <div class="form-group amount-input-wrap" style="flex:1; margin-bottom:0;">
+                <input class="input num" type="number" name="weights[]" placeholder="예: 40" min="0" max="100" step="0.1" required />
+              </div>
+              <button type="button" class="btn-icon remove-ticker hidden" onclick="removeSpecialTicker(this)" title="티커 삭제" style="flex-shrink:0; width:32px; height:32px; display:flex; align-items:center; justify-content:center; visibility:hidden;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                  <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm mt-2" onclick="addSpecialTicker()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            티커 추가
+          </button>
+        </div>
+        {% endif %}
+
+        {# select 먼저 렌더링 #}
+        {% for param in select_params %}
+        <div class="form-group" style="margin-bottom: var(--sp-5);">
+          <label class="form-label">{{ param.label }}</label>
+          <select class="select" name="{{ param.name }}"
+                  {% if param.required %}required{% endif %}
+                  {% if param.mode_defaults is defined %}
+                  data-mode-defaults="{{ param.mode_defaults | tojson | e }}"
+                  {% endif %}>
+            {% for opt in param.options %}
+            <option value="{{ opt.value }}"
+                    {% if opt.value == param.default %}selected{% endif %}>
+              {{ opt.label }}
+            </option>
+            {% endfor %}
+          </select>
+          {% if param.hint %}
+          <div class="text-caption mt-2">{{ param.hint }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {# number/text 2열 그리드 #}
+        {% if number_params %}
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4);">
+          {% for param in number_params %}
+          <div class="form-group">
+            <label class="form-label">{{ param.label }}</label>
+            <input class="input {% if param.type == 'number' %}num{% endif %}"
+                   type="{{ param.type }}"
+                   name="{{ param.name }}"
+                   placeholder="{{ param.default }}"
+                   value="{{ param.default }}"
+                   {% if param.min is defined %}min="{{ param.min }}"{% endif %}
+                   {% if param.max is defined %}max="{{ param.max }}"{% endif %}
+                   {% if param.step is defined %}step="{{ param.step }}"{% elif param.type == 'number' %}step="1"{% endif %}
+                   {% if param.required %}required{% endif %}
+            />
+            {% if param.hint %}
+            <div class="text-caption mt-2">{{ param.hint }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+      </div>
+      {% endif %}
+
+    </div><!-- /card -->
+
+    <!-- 실행 버튼 -->
+    <button type="submit" class="btn btn-primary btn-xl btn-full" id="special-run-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+      백테스트 실행
+    </button>
+
+  </form>
+
+  <!-- ─── 결과 영역 ─── -->
+  <div class="result-section mt-6" id="result-section">
+
+    <!-- 지표 카드 -->
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+        </svg>
+        성과 요약
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-portfolio" onclick="savePortfolio(event)" style="display:none; margin-left: var(--sp-2);">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          포트폴리오로 저장
+        </button>
+        <span class="badge badge-grey" id="result-period-badge"
+              style="margin-left: auto; font-weight:400;"></span>
+      </div>
+      <div class="metrics-grid" id="metrics-grid"></div>
+    </div>
+
+    <!-- 차트 -->
+    <div class="chart-container" id="chart-container">
+      <div class="chart-header">
+        <div class="chart-title" id="chart-title">자산 가치 추이</div>
+        <div style="display:flex; gap: var(--sp-2);">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadChart()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            이미지 저장
+          </button>
+        </div>
+      </div>
+      <div class="chart-body" id="chart-body">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+          </svg>
+          <div class="empty-state-title">아직 실행 결과가 없어요</div>
+          <div class="empty-state-desc">위에서 조건을 설정하고 백테스트를 실행해주세요</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 성과 요약 테이블 -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span style="display:flex; align-items:center; gap: var(--sp-2);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
+          </svg>
+          성과 요약 수치
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCSV()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          요약 CSV 다운로드
+        </button>
+      </div>
+      <div class="table-wrap" id="result-table-wrap"></div>
+    </div>
+
+    <!-- 일별 시계열 상세 데이터 -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span style="display:flex; align-items:center; gap: var(--sp-2);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          일별 백테스트 상세 기록 (Daily History)
+        </span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadDailyCSV()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          일별 데이터 CSV 다운로드
+        </button>
+      </div>
+      <div id="daily-table-wrap">
+        <!-- JS로 채워짐 -->
+      </div>
+    </div>
+
+  </div><!-- /result-section -->
+
+</div><!-- /page-body -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 종료일 오늘로 자동 세팅
+  const endInput = document.querySelector('[name="end_date"]');
+  if (endInput) endInput.value = new Date().toISOString().slice(0, 10);
+
+  // 모드 연동: select[data-mode-defaults] 변경 시 연결 필드 자동 채움
+  function applyModeDefaults(selectEl) {
+    let defaults;
+    try { defaults = JSON.parse(selectEl.dataset.modeDefaults); } catch { return; }
+    const modeVals = defaults[selectEl.value];
+    if (!modeVals) return;
+    for (const [fieldName, fieldVal] of Object.entries(modeVals)) {
+      const input = document.querySelector(`[name="${fieldName}"]`);
+      if (input) input.value = fieldVal;
+    }
+  }
+
+  document.querySelectorAll('select[data-mode-defaults]').forEach(sel => {
+    applyModeDefaults(sel); // 초기 로드 시 적용
+    sel.addEventListener('change', () => applyModeDefaults(sel));
+  });
+
+  // 다중 티커 추가/삭제
+  function updateRemoveButtons() {
+    const list = document.getElementById('special-ticker-list');
+    if (!list) return;
+    const rows = list.querySelectorAll('.ticker-row');
+    rows.forEach((row, i) => {
+      const btn = row.querySelector('.remove-ticker');
+      if (rows.length > 1) {
+        btn.style.visibility = 'visible';
+      } else {
+        btn.style.visibility = 'hidden';
+      }
+    });
+  }
+
+  function addSpecialTicker() {
+    const list = document.getElementById('special-ticker-list');
+    if (!list) return;
+    const firstRow = list.querySelector('.ticker-row');
+    const newRow = firstRow.cloneNode(true);
+    newRow.querySelector('[name="tickers[]"]').value = '';
+    newRow.querySelector('[name="weights[]"]').value = '';
+    const cb = newRow.querySelector('.is-crypto-checkbox');
+    if (cb) cb.checked = false;
+    list.appendChild(newRow);
+    updateRemoveButtons();
+  }
+
+  function removeSpecialTicker(btn) {
+    const list = document.getElementById('special-ticker-list');
+    const rows = list.querySelectorAll('.ticker-row');
+    if (rows.length <= 1) return;
+    btn.closest('.ticker-row').remove();
+    updateRemoveButtons();
+  }
+
+  // 폼 제출
+  const specialForm = document.getElementById('special-form');
+  if (specialForm) {
+    specialForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const runBtn = document.getElementById('special-run-btn');
+      setLoading(runBtn, true);
+
+      const resultSection = document.getElementById('result-section');
+      if (resultSection) resultSection.classList.remove('visible');
+
+      const formData = new FormData(specialForm);
+      const raw = formDataToObject(formData);
+      const strategyId = raw['strategy_id'];
+
+      // 수치형 파라미터 자동 변환
+      const payload = {};
+
+      const list = document.getElementById('special-ticker-list');
+      if (list) {
+        const rows = list.querySelectorAll('.ticker-row');
+        const tickersData = [];
+        rows.forEach(row => {
+          const tInput = row.querySelector('[name="tickers[]"]');
+          const wInput = row.querySelector('[name="weights[]"]');
+          const cCheck = row.querySelector('.is-crypto-checkbox');
+          if (tInput && tInput.value.trim() !== '') {
+            let t = tInput.value.trim();
+            if (cCheck && cCheck.checked && !t.toUpperCase().startsWith('HL:')) {
+              t = 'HL:' + t;
+            }
+            tickersData.push({
+              ticker: t,
+              weight: Number(wInput.value) || 0
+            });
+          }
+        });
+        if (tickersData.length > 0) {
+          payload.tickers_data = tickersData;
+        }
+      }
+
+      for (const [k, v] of Object.entries(raw)) {
+        if (k === 'strategy_id' || k === 'tickers[]' || k === 'weights[]') continue;
+
+        // Single ticker override if crypto is checked
+        if (k === 'ticker') {
+          const mainCb = document.getElementById('is-crypto-checkbox');
+          let tVal = v.trim();
+          if (mainCb && mainCb.checked && !tVal.toUpperCase().startsWith('HL:')) {
+            tVal = 'HL:' + tVal;
+          }
+          payload[k] = tVal;
+          continue;
+        }
+
+        const n = Number(v);
+        payload[k] = (v !== '' && !isNaN(n) && k !== 'start_date' && k !== 'end_date' && k !== 'vr_mode')
+          ? n : v;
+      }
+
+      try {
+        const res = await fetch(`/api/backtest/special/${strategyId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.error) {
+          showError(data.error);
+        } else {
+          // 스페셜 전략 전용 필드 추가하여 저장
+          payload.strategy_id = strategyId;
+          window.lastPayload = payload;
+          console.log('[DEBUG] window.lastPayload updated (Special):', window.lastPayload);
+          renderResult(data);
+          resultSection && resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } catch (err) {
+        console.error(err);
+        showError('서버와 통신 중 오류가 발생했습니다.');
+      } finally {
+        setLoading(runBtn, false);
+      }
+    });
+  }
+</script>
+{% endblock %}
