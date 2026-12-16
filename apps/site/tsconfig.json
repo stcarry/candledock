@@ -6,6 +6,6 @@
     "incremental": true,
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", "app", "components", "lib", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "image-types.d.ts", "app", "components", "lib", ".next/types/**/*.ts"],
   "exclude": ["node_modules", "out"]
 }
