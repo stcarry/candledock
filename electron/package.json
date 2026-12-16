@@ -1,6 +1,6 @@
 {
   "name": "candledock-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "CandleDock desktop shell for Windows (Electron)",
   "license": "Apache-2.0",
