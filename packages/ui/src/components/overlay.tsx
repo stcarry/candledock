@@ -361,6 +361,36 @@ function NavControls({ ctx }: { ctx: WidgetContext }) {
   );
 }
 
+/**
+ * "%" and "log" toggles in the corner under the price axis. Either one switches the axis mode and
+ * pressing the active one returns to regular prices. Comparing symbols forces the % axis.
+ */
+function AxisModeButtons({ ctx }: { ctx: WidgetContext }) {
+  const s = useStore(ctx.store);
+  const t = stringsOf(s);
+  const [setting, setSetting] = useState(ctx.chart.settings.priceScale);
+  useEffect(() => {
+    // A saved layout can be restored between the first render and this subscription.
+    setSetting(ctx.chart.settings.priceScale);
+    return ctx.chart.on('settingsChange', (settings) => setSetting(settings.priceScale));
+  }, [ctx.chart]);
+  const { plotWidth, panesHeight, width, timeAxisHeight } = s.layout;
+  if (plotWidth <= 0 || width - plotWidth < 40) return null;
+  const comparing = s.compares.length > 0;
+  const mode = comparing ? 'percent' : setting;
+  const toggle = (target: 'percent' | 'log') => ctx.chart.setSettings({ priceScale: mode === target ? 'normal' : target });
+  return (
+    <div class="fnc-axis-modes" style={{ left: `${plotWidth}px`, top: `${panesHeight}px`, width: `${width - plotWidth}px`, height: `${timeAxisHeight}px` }}>
+      <button type="button" class="fnc-axis-mode fnc-axis-percent" aria-pressed={mode === 'percent'} disabled={comparing} data-tip={t.axisPercentTip} aria-label={t.axisPercentTip} onClick={() => toggle('percent')}>
+        %
+      </button>
+      <button type="button" class="fnc-axis-mode fnc-axis-log" aria-pressed={mode === 'log'} disabled={comparing} data-tip={t.axisLogTip} aria-label={t.axisLogTip} onClick={() => toggle('log')}>
+        {t.scaleLog}
+      </button>
+    </div>
+  );
+}
+
 const ATTRIBUTION_URL = 'https://charts.funnest.xyz/?utm_source=chart&utm_medium=attribution';
 
 /** Bottom-left logo badge (like the TradingView mark): "Charts by Funnest". */
@@ -580,6 +610,7 @@ export function Overlay({ ctx }: { ctx: WidgetContext }) {
       <Attribution ctx={ctx} />
       <Legend ctx={ctx} />
       <NavControls ctx={ctx} />
+      <AxisModeButtons ctx={ctx} />
       <ReplayBar ctx={ctx} />
       <SelectionBar ctx={ctx} />
       <TextEditor ctx={ctx} />

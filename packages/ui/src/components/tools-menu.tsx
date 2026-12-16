@@ -106,7 +106,10 @@ export function ToolsMenu({ ctx }: { ctx: WidgetContext }) {
   const canSearch = typeof ctx.datafeed.searchSymbols === 'function';
   const close = () => setOpen(false);
 
-  useEffect(() => ctx.chart.on('settingsChange', (settings) => setScale(settings.priceScale)), [ctx.chart]);
+  useEffect(() => {
+    setScale(ctx.chart.settings.priceScale);
+    return ctx.chart.on('settingsChange', (settings) => setScale(settings.priceScale));
+  }, [ctx.chart]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);

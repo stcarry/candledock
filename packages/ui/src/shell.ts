@@ -131,7 +131,7 @@ function bindTooltips(root: HTMLElement): () => void {
     const h = tip.offsetHeight;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    let side: 'right' | 'top' | 'bottom' = el.closest('.fnc-drawbar') ? 'right' : el.closest('.fnc-nav') ? 'top' : 'bottom';
+    let side: 'right' | 'top' | 'bottom' = el.closest('.fnc-drawbar') ? 'right' : el.closest('.fnc-nav, .fnc-axis-modes') ? 'top' : 'bottom';
     if (side === 'bottom' && r.bottom + h + 10 > vh) side = 'top';
     let left = side === 'right' ? r.right + 8 : r.left + r.width / 2 - w / 2;
     const top = side === 'right' ? r.top + r.height / 2 - h / 2 : side === 'top' ? r.top - h - 6 : r.bottom + 6;

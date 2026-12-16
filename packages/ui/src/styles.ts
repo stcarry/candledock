@@ -620,6 +620,28 @@ const CSS = /* css */ `
 }
 .fnc-body:hover .fnc-nav, .fnc-nav:focus-within { opacity: 1; }
 .fnc-nav .fnc-btn { width: 32px; height: 32px; }
+.fnc-axis-modes {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.fnc-axis-mode {
+  height: 20px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--fnc-text-2);
+  background: none;
+  cursor: pointer;
+}
+.fnc-axis-mode:hover { color: var(--fnc-text); background: var(--fnc-surface); }
+.fnc-axis-mode[aria-pressed='true'] { color: #fff; background: var(--fnc-accent, #2962ff); }
+.fnc-axis-mode:disabled { opacity: 0.6; cursor: default; }
 .fnc-realtime {
   position: absolute;
   display: flex;
